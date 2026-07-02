@@ -16,7 +16,14 @@ export default async function LatestPage() {
     <div className="p-8">
       <h1 className="text-2xl font-bold mb-6">Latest Papers</h1>
       <div className="flex flex-col gap-4">
-        {papers.map((paper: any) => (
+        {papers.map((paper: {
+  id: string;
+  title: string;
+  citationCount: number;
+  createdAt: string;
+  paperUrl?: string;
+}) => (
+      
           <div key={paper.id} className="border border-gray-200 rounded-lg p-4">
             <h2 className="font-semibold text-lg">{paper.title}</h2>
             <p className="text-sm text-gray-500 mt-1">
