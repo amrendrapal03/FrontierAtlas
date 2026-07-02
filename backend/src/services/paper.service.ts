@@ -28,8 +28,9 @@ export const ingestPaper = async (prisma: PrismaClient, data: any) => {
       title: data.title,
       paperUrl: data.paper_url,
       thumbnailUrl: data.thumbnail_url,
-      projectUrl: data.github_url,
-      citationCount: data.github_stars || 0
+      githubUrl: data.github_url,
+      githubStars: data.github_stars || 0,
+      githubForks: data.github_forks || 0,
     }
   });
 };

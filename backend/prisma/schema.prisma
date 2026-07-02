@@ -1,59 +1,67 @@
 generator client {
-  provider = "prisma-client"
-  runtime  = "cloudflare"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+generator nodeClient {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma-node"
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Paper {
-  id              String            @id @default(uuid())
-  slug            String            @unique
-  title           String
-  shortTitle      String?           @map("short_title")
-  abstract        String?
-  tlDr            String?           @map("tl_dr")
-  publicationDate DateTime?         @map("publication_date")
-  submissionDate  DateTime?         @map("submission_date")
-  arxivId         String?           @unique @map("arxiv_id")
-  doi             String?
-  paperUrl        String?           @map("paper_url")
-  pdfUrl          String?           @map("pdf_url")
-  thumbnailUrl    String?           @map("thumbnail_url")
-  sourceUrl       String?           @map("source_url")
-  projectUrl      String?           @map("project_url")
-  citationCount   Int               @default(0) @map("citation_count")
-  referenceCount  Int               @default(0) @map("reference_count")
-  pageCount       Int?              @map("page_count")
-  paperType       String?           @map("paper_type")
-  status          String?
-  language        String?
-  license         String?
-  createdAt       DateTime          @default(now()) @map("created_at")
-  updatedAt       DateTime?         @updatedAt @map("updated_at")
-  githubForks     Int?              @default(0) @map("github_forks")
-  githubStars     Int?              @default(0) @map("github_stars")
-  githubUrl       String?           @map("github_url")
-  isOfficialCode  Boolean?          @default(false) @map("is_official_code")
-  hfUpvotes       Int?              @default(0) @map("hf_upvotes")
-  trendingScore   Float?            @default(0) @map("trending_score")
-  discoverySource String?           @map("discovery_source")
-  authors         PaperAuthor[]
-  conferences     PaperConference[]
-  datasets        PaperDataset[]
-  journals        PaperJournal[]
-  labs            PaperLab[]
-  methods         PaperMethod[]
-  models          PaperModel[]
-  repositories    PaperRepository[]
-  tasks           PaperTask[]
-  universities    PaperUniversity[]
-  rankings        Ranking[]
-  sotaClaims      SotaClaim[]
-  summaries       Summary[]
+  id                     String                   @id @default(uuid())
+  slug                   String                   @unique
+  title                  String
+  shortTitle             String?                  @map("short_title")
+  abstract               String?
+  tlDr                   String?                  @map("tl_dr")
+  publicationDate        DateTime?                @map("publication_date")
+  submissionDate         DateTime?                @map("submission_date")
+  arxivId                String?                  @unique @map("arxiv_id")
+  doi                    String?
+  paperUrl               String?                  @map("paper_url")
+  pdfUrl                 String?                  @map("pdf_url")
+  sourceUrl              String?                  @map("source_url")
+  projectUrl             String?                  @map("project_url")
+  citationCount          Int                      @default(0) @map("citation_count")
+  referenceCount         Int                      @default(0) @map("reference_count")
+  pageCount              Int?                     @map("page_count")
+  paperType              String?                  @map("paper_type")
+  status                 String?
+  language               String?
+  license                String?
+  createdAt              DateTime                 @default(now()) @map("created_at")
+  updatedAt              DateTime?                @updatedAt @map("updated_at")
+  githubForks            Int?                     @default(0) @map("github_forks")
+  githubStars            Int?                     @default(0) @map("github_stars")
+  githubUrl              String?                  @map("github_url")
+  thumbnail_url          String?
+  is_official_code       Boolean?                 @default(false)
+  hf_upvotes             Int?                     @default(0)
+  trending_score         Float?                   @default(0.0)
+  discovery_source       String?
+  authors                PaperAuthor[]
+  paper_benchmark_scores paper_benchmark_scores[]
+  conferences            PaperConference[]
+  datasets               PaperDataset[]
+  journals               PaperJournal[]
+  labs                   PaperLab[]
+  methods                PaperMethod[]
+  models                 PaperModel[]
+  repositories           PaperRepository[]
+  tasks                  PaperTask[]
+  universities           PaperUniversity[]
+  rankings               Ranking[]
+  sotaClaims             SotaClaim[]
+  summaries              Summary[]
 
+  @@index([githubStars(sort: Desc)], map: "idx_papers_stars")
+  @@index([trending_score(sort: Desc)], map: "idx_papers_trending")
   @@map("papers")
 }
 
@@ -101,6 +109,7 @@ model PaperTask {
   task     Task   @relation(fields: [task_id], references: [id])
 
   @@id([paper_id, task_id])
+  @@index([task_id], map: "idx_pt_task")
   @@map("paper_tasks")
 }
 
@@ -120,15 +129,17 @@ model PaperMethod {
   paper     Paper  @relation(fields: [paper_id], references: [id])
 
   @@id([paper_id, method_id])
+  @@index([method_id], map: "idx_pm_method")
   @@map("paper_methods")
 }
 
 model Benchmark {
-  id       String      @id @default(uuid())
-  name     String      @unique
-  slug     String      @unique
-  rankings Ranking[]
-  claims   SotaClaim[]
+  id                     String                   @id @default(uuid())
+  name                   String                   @unique
+  slug                   String                   @unique
+  paper_benchmark_scores paper_benchmark_scores[]
+  rankings               Ranking[]
+  claims                 SotaClaim[]
 
   @@map("benchmarks")
 }
@@ -177,6 +188,7 @@ model PaperAuthor {
   paper     Paper  @relation(fields: [paper_id], references: [id], onDelete: Cascade)
 
   @@id([paper_id, author_id])
+  @@index([author_id], map: "idx_pa_author")
   @@map("paper_authors")
 }
 
@@ -329,47 +341,15 @@ model PaperRepository {
 }
 
 model User {
-  id        String   @id @default(uuid())
-
-  username  String   @unique
-  email     String   @unique
-  password  String
-
-  displayName String
-
-  avatar    String?
-  bio       String?
-
-  github    String?
-  twitter   String?
-  website   String?
-
-  reputationScore Int @default(0)
-
-  auth_id   String? @unique
-
+  id        String    @id @default(uuid())
+  email     String    @unique
+  username  String    @unique
+  auth_id   String?   @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   summaries Summary[]
-  refreshTokens RefreshToken[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
   @@map("users")
-}
-
-model RefreshToken {
-  id String @id @default(uuid())
-
-  token String @unique
-
-  userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  expiresAt DateTime
-
-  createdAt DateTime @default(now())
-
-  @@map("refresh_tokens")
 }
 
 model Summary {
@@ -383,4 +363,17 @@ model Summary {
   user      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@map("summaries")
+}
+
+model paper_benchmark_scores {
+  id           String     @id @default(dbgenerated("(gen_random_uuid())::text"))
+  paper_id     String?
+  benchmark_id String?
+  metric_name  String
+  score_value  Float
+  rank         Int?
+  benchmarks   Benchmark? @relation(fields: [benchmark_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  papers       Paper?     @relation(fields: [paper_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([benchmark_id, rank], map: "idx_pbs_benchmark_rank")
 }

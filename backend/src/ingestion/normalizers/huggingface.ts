@@ -15,10 +15,10 @@ export function normalizeHuggingFace(raw: HuggingFaceRawModel): NormalizedPaper 
     publicationDate: new Date(raw.publishedAt),
     paperUrl,
     pdfUrl,
-    thumbnailUrl: null,
+    thumbnailUrl: raw.thumbnailUrl ?? null,
     sourceUrl: `https://huggingface.co/papers/${raw.id}`,
-    projectUrl: null,
-    githubUrl: null,
+    projectUrl: raw.projectPage ?? null,
+    githubUrl: raw.githubRepo ?? null,
     authors: raw.authors.map(a => a.name.trim()),
     source: 'huggingface'
   };

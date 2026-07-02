@@ -59,14 +59,14 @@ const merged = papers.map((paper) => {
     arxivId: id,
 
     publicationDate:
-  e?.published_date ??
-  paper.published_date ??
-  g?.published ??
-  null,
+      e?.published_date ??
+      paper.published_date ??
+      g?.published ??
+      null,
 
     paperUrl:
-  e?.paper_url ??
-  paper.arxiv_url,
+      e?.paper_url ??
+      paper.arxiv_url,
 
     sourceUrl:
       paper.arxiv_url,
@@ -102,10 +102,6 @@ const merged = papers.map((paper) => {
     language:
       g?.language ??
       e?.language ??
-      null,
-
-    thumbnailUrl:
-      e?.thumbnail_url ??
       null,
 
     isOfficialCode:
@@ -148,57 +144,45 @@ const paperRecords = merged.map((paper) => ({
     : null,
 
   paperUrl: paper.paperUrl,
-
   sourceUrl: paper.sourceUrl,
-
   pdfUrl: paper.pdfUrl,
-
   thumbnailUrl: paper.thumbnailUrl,
-
   githubUrl: paper.githubUrl,
-
   githubStars: paper.githubStars,
-
   githubForks: paper.githubForks,
-
   language: paper.language,
-
-  thumbnailUrl: paper.thumbnailUrl,
-
   isOfficialCode: paper.isOfficialCode,
-
   hfUpvotes: paper.hfUpvotes,
-
   trendingScore: paper.trendingScore,
-
   discoverySource: paper.discoverySource
 }));
 
 console.log("Prepared records:", paperRecords.length);
-
 console.log();
-
 console.log("Sample Record:");
-
 console.dir(paperRecords[0], { depth: null });
 
-
-
 async function main() {
-  const batchSize = 1000;
+  const batchSize = 100; // smaller batch since upsert is per-record now
+  let done = 0;
 
   console.log(`Starting import of ${paperRecords.length} papers...`);
 
   for (let i = 0; i < paperRecords.length; i += batchSize) {
     const batch = paperRecords.slice(i, i + batchSize);
 
-await prisma.paper.createMany({
-  data: batch,
-});
-
-    console.log(
-      `Imported ${Math.min(i + batch.length, paperRecords.length)} / ${paperRecords.length}`
+    await Promise.all(
+      batch.map((paper) =>
+        prisma.paper.upsert({
+          where: { arxivId: paper.arxivId },
+          create: paper,
+          update: paper,
+        })
+      )
     );
+
+    done += batch.length;
+    console.log(`Imported ${done} / ${paperRecords.length}`);
   }
 
   console.log("\n✅ Import completed successfully!");
