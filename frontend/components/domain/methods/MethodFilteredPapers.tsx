@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronDown, TrendingUp, Clock, Star } from "lucide-react";
+import { TrendingUp, Clock, Star } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface Task {

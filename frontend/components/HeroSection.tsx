@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Search, Bot, Brain, Eye, Code2, Cpu, Grid, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { searchPapers, type Paper } from "@/lib/paperApi";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { useScrollThreshold } from "@/lib/useScroll";
 
