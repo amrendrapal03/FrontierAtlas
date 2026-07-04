@@ -36,6 +36,7 @@ export interface GetPapersParams {
   sort?: 'trending' | 'latest' | string;
   period?: 'today' | 'week' | 'month' | 'all' | string;
   limit?: number;
+  search?: string;
 }
 
 export interface GetPapersResult {
@@ -43,6 +44,11 @@ export interface GetPapersResult {
   total: number;
   page: number;
   hasMore: boolean;
+}
+
+export interface SearchSuggestion {
+  slug: string;
+  title: string;
 }
 
 function extractString(val: unknown): string {
@@ -125,6 +131,7 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
     if (params.method) query.append("method", params.method);
     if (params.sort) query.append("sort", params.sort);
     if (params.period) query.append("period", params.period);
+    if (params.search) query.append("search", params.search);
 
     const response = await fetchApi<PapersResponse>(
       `/api/v1/research-papers?${query.toString()}`
@@ -175,5 +182,19 @@ export async function searchPapers(query: string): Promise<Paper[]> {
       console.error('Fallback search failed:', fallbackError);
       throw fallbackError;
     }
+  }
+}
+
+export async function getSearchSuggestions(query: string): Promise<SearchSuggestion[]> {
+  if (!query.trim()) return [];
+
+  try {
+    const response = await fetchApi<{ status: string; data: SearchSuggestion[] }>(
+      `/api/v1/research-papers/suggest?q=${encodeURIComponent(query)}`
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Failed to fetch search suggestions:', error);
+    return [];
   }
 }

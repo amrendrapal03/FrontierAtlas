@@ -24,6 +24,7 @@ export const getPapers = async (c: Context) => {
   const task = c.req.query('task');
   const method = c.req.query('method');
   const period = c.req.query('period') || 'all';
+  const search = c.req.query('search');
   const page = Number(c.req.query('page')) || 1;
   const limit = Number(c.req.query('limit')) || 20;
 
@@ -33,6 +34,7 @@ export const getPapers = async (c: Context) => {
       task,
       method,
       period,
+      search,
       page,
       limit
     });
@@ -49,6 +51,18 @@ export const getPapers = async (c: Context) => {
       dbUrl: (c.env as any).DATABASE_URL,
       bindings: Object.keys(c.env || {})
     }, 500);
+  }
+};
+
+export const getSearchSuggestions = async (c: Context) => {
+  const prisma = c.var.prisma;
+  const query = c.req.query('q') || '';
+
+  try {
+    const suggestions = await paperService.getSearchSuggestions(prisma, query);
+    return c.json({ status: "success", data: suggestions }, 200);
+  } catch (error: any) {
+    return c.json({ status: "error", detail: error.message }, 500);
   }
 };
 

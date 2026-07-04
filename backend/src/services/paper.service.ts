@@ -8,6 +8,7 @@ type GetPapersQuery = {
   page?: number | string;
   limit?: number | string;
   skip?: number | string;
+  search?: string;
 };
 
 const exposeThumbnailUrl = <T extends { thumbnailUrl?: string | null }>(paper: T) => {
@@ -56,6 +57,13 @@ export const getPapers = async (
   const period = query.period || 'all';
 
   const where: any = {};
+
+  if (query.search && query.search.trim()) {
+    where.OR = [
+      { title: { contains: query.search.trim(), mode: 'insensitive' } },
+      { abstract: { contains: query.search.trim(), mode: 'insensitive' } },
+    ];
+  }
 
   if (query.task) {
     where.tasks = {
@@ -186,6 +194,26 @@ export const getPapers = async (
     page,
     hasMore: skip + papers.length < total,
   };
+};
+
+export const getSearchSuggestions = async (prisma: PrismaClient, query: string) => {
+  if (!query || !query.trim()) return [];
+
+  const papers = await prisma.paper.findMany({
+    where: {
+      title: { contains: query.trim(), mode: 'insensitive' },
+    },
+    select: {
+      slug: true,
+      title: true,
+    },
+    orderBy: {
+      githubStars: 'desc',
+    },
+    take: 8,
+  });
+
+  return papers;
 };
 
 export const getPaperBySlug = async (prisma: PrismaClient, slug: string) => {

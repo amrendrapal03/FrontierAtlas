@@ -28,6 +28,7 @@ const paperUpdateSchema = z.object({
 const paperRoutes = new Hono();
 
 paperRoutes.post('/ingest', zValidator('json', paperIngestSchema), paperController.ingestPaper as any);
+paperRoutes.get('/suggest', paperController.getSearchSuggestions as any);
 paperRoutes.get('/', paperController.getPapers as any);
 paperRoutes.get('/:slug', paperController.getPaperBySlug as any);
 paperRoutes.put('/:slug', authMiddleware, zValidator('json', paperUpdateSchema), paperController.updatePaper as any);
