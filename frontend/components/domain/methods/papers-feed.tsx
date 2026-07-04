@@ -64,7 +64,7 @@ export function PapersFeed({ papers, methodTitle }: { papers: any[]; methodTitle
             >
               <div className="p-0 mb-3">
                 <h3 className="text-xl font-bold leading-none tracking-tight">
-                  <Link href={`/paper/${paper.id}`} className="hover:text-[#F55036] transition-colors">
+                  <Link href={`/papers/${paper.slug || paper.id}`} className="hover:text-[#F55036] transition-colors">
                     {paper.title}
                   </Link>
                 </h3>

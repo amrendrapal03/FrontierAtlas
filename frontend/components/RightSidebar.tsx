@@ -57,10 +57,8 @@ export default function RightSidebar() {
   useEffect(() => {
     async function loadDiscussions() {
       try {
-         console.log("➡️ Loading discussions...");
         setLoading(true);
         const data = await getDiscussions();
-           console.log("✅ Discussions loaded", data);
         setDiscussions(data);
         setError(null);
       } catch (err) {

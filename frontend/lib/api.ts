@@ -23,7 +23,7 @@ export async function fetchApi<T>(endpoint: string, options: RequestInit = {}): 
   try {
     return JSON.parse(text);
   } catch (error) {
-    console.error(`[fetchApi] JSON parse error on ${url}. Status: ${response.status}. Body text: "${text}"`);
+    console.error(`[fetchApi] JSON parse error on ${url}. Status: ${response.status}. Body text: "${text.substring(0, 100)}..."`);
     throw error;
   }
 }

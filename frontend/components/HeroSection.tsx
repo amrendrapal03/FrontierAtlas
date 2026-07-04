@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { Search, Bot, Brain, Eye, Code2, Cpu, Grid, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { searchPapers, type Paper } from "@/lib/paperApi";
 import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
 import { useScrollThreshold } from "@/lib/useScroll";
 
 const formatAuthors = (authorsStr: string) => {
@@ -132,8 +133,10 @@ export default function HeroSection({
                 ) : results.length > 0 ? (
                   <div className="flex flex-col">
                     {results.map((paper) => (
-                      <div
+                      <Link
                         key={paper.id}
+                        href={`/papers/${paper.slug || paper.id}`}
+                        onClick={() => setShowDropdown(false)}
                         className="px-4 md:px-5 py-3 hover:bg-[#F8F7F2] cursor-pointer transition-colors border-b border-[#E5E5E0] last:border-0 flex flex-col gap-1 text-left"
                       >
                         <h4 className="text-[14px] font-semibold text-[#111111] leading-snug line-clamp-2">
@@ -148,7 +151,7 @@ export default function HeroSection({
                             </>
                           )}
                         </div>
-                      </div>
+                      </Link>
                     ))}
                   </div>
                 ) : (
