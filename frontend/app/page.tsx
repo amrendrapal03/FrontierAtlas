@@ -1,14 +1,41 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, memo } from "react";
+import dynamic from "next/dynamic";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
 import PaperList from "@/components/PaperFeed";
 import PaperTabs from "@/components/PaperTabs";
-import RightSidebar from "@/components/RightSidebar";
 import HeroSection from "@/components/HeroSection";
 import BackToTop from "@/components/BackToTop";
 import { atlasUiFont } from "@/lib/fonts";
 
+// ─── Lazy-loaded non-critical sections ────────────────────────────────────
+// RightSidebar fires a getDiscussions() API call on mount. If it rendered
+// eagerly, that request would race with the papers fetch on the same
+// connection pool. By lazy-loading it (ssr:false), we defer its mount until
+// after React hydration is complete — papers get a head start on the network.
+const RightSidebar = dynamic(() => import("@/components/RightSidebar"), {
+  ssr: false,
+  loading: () => (
+    // Placeholder column keeps layout stable while the sidebar loads.
+    <div className="hidden xl:block w-[280px] shrink-0" />
+  ),
+});
+
+// Memoize the right sidebar wrapper so sticky positioning re-renders don't
+// cascade up when paper feed state changes.
+const RightSidebarSlot = memo(function RightSidebarSlot() {
+  return (
+    <div className="hidden xl:block w-[280px] shrink-0 self-start">
+      <div className="sticky top-4">
+        <RightSidebar />
+      </div>
+    </div>
+  );
+});
+RightSidebarSlot.displayName = "RightSidebarSlot";
+
+// ─── Homepage ─────────────────────────────────────────────────────────────
 export default function Home() {
   const [selectedTag, setSelectedTag] = useState<string | undefined>(undefined);
   const [activeSort, setActiveSort] = useState<string>("Trending Papers");
@@ -35,12 +62,12 @@ export default function Home() {
       <Navbar activeSort={activeSort} onItemSelect={setActiveSort} />
       <div id="scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
 
-        {/* Hero Section Container */}
+        {/* Hero Section */}
         <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 pt-6">
           <HeroSection
-  selectedTag={selectedTag}
-  setSelectedTag={setSelectedTag}
-/>
+            selectedTag={selectedTag}
+            setSelectedTag={setSelectedTag}
+          />
         </div>
 
         {/* 3-Column Layout */}
@@ -65,12 +92,9 @@ export default function Home() {
                     : "all"} 
             />
           </main>
-          
-          <div className="hidden xl:block w-[280px] shrink-0 self-start">
-  <div className="sticky top-4">
-    <RightSidebar />
-  </div>
-</div>
+
+          {/* RightSidebar is lazy-loaded so it doesn't block the paper feed */}
+          <RightSidebarSlot />
 
         </div>
       </div>
