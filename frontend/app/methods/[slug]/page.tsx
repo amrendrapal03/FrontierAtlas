@@ -473,6 +473,7 @@ export default async function MethodDetailPage({
                 className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 text-orange-600 text-sm font-medium hover:underline z-10"
                 href={methodDetail.sourceUrl || "https://arxiv.org"}
                 target="_blank"
+                rel="noopener noreferrer"
               >
                 <ExternalLink className="w-4 h-4" />
                 {methodDetail.sourceUrl ? methodDetail.sourceUrl.replace(/^https?:\/\//, '') : `arxiv.org/search/?query=${encodeURIComponent(methodDetail.name)}`}
