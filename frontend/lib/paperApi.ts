@@ -95,7 +95,7 @@ function mapBackendPaper(raw: Record<string, unknown>): Paper {
 
   return {
     id: Number(raw.id) || String(raw.id),
-    slug: String(raw.slug || ""),
+    slug: String(raw.slug || raw.id || ""),
     title: String(raw.title || "Untitled Paper"),
     thumbnail: String(raw.thumbnail_url || raw.thumbnailUrl || raw.thumbnail || ""),
     authors: displayAuthors,
