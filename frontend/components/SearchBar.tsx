@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Search, X, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { searchSuggestions, type SearchResult } from "@/lib/search";
 import { motion } from "framer-motion";
 
@@ -202,22 +203,24 @@ export default function SearchBar({
           role="listbox"
           className="absolute top-full left-0 right-0 mt-2 bg-white border border-[#E5E5E0] rounded-lg shadow-lg z-50 max-h-[400px] overflow-y-auto"
         >
-          {suggestions.map((suggestion, index) => (
+          {suggestions.map((suggestion, index) => {
+            const href = `/${suggestion.type === 'papers' ? 'papers' : suggestion.type}/${suggestion.slug}`;
+            return (
             <li
               key={`${suggestion.type}-${suggestion.id}`}
               role="option"
               aria-selected={index === selectedIndex}
-              onClick={() => {
-                router.push(`/${suggestion.type === 'papers' ? 'papers' : suggestion.type}/${suggestion.slug}`);
-                setShowSuggestions(false);
-              }}
-              className={`px-4 py-3 cursor-pointer transition-colors border-b border-[#EBEBE6] last:border-b-0 ${
+              className={`border-b border-[#EBEBE6] last:border-b-0 ${
                 index === selectedIndex
                   ? "bg-[#F8F7F2]"
                   : "hover:bg-[#F8F7F2]"
               }`}
             >
-              <div className="flex items-start gap-3">
+              <Link 
+                href={href}
+                onClick={() => setShowSuggestions(false)}
+                className="flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors block w-full h-full"
+              >
                 <span className="text-lg shrink-0">{getSuggestionIcon(suggestion.type)}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -232,9 +235,10 @@ export default function SearchBar({
                     <p className="text-[12px] text-[#555555] mt-0.5">{suggestion.subtitle}</p>
                   )}
                 </div>
-              </div>
+              </Link>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </div>
