@@ -18,9 +18,12 @@ export async function fetchApi<T>(endpoint: string, options: RequestInit = {}): 
 
   const text = await response.text();
   try {
-    return JSON.parse(text);
+    return JSON.parse(text) as T;
   } catch (error) {
-    console.error(`[fetchApi] JSON parse error on ${url}. Status: ${response.status}. Body text: "${text.substring(0, 100)}..."`);
-    throw error;
+    const preview = text.length > 500 ? `${text.slice(0, 500)}…` : text;
+    if (process.env.NODE_ENV === "development") {
+      console.error(`[fetchApi] JSON parse error on ${url}. Status: ${response.status}. Body preview: "${preview}"`);
+    }
+    throw new Error(`Invalid JSON response from API: ${url}`, { cause: error });
   }
 }
