@@ -141,7 +141,9 @@ export default function Sidebar({
           }
         }
       } catch (err) {
-        console.error("Failed to load methods", err);
+        if (process.env.NODE_ENV === "development") {
+          console.error("Failed to load methods", err);
+        }
       }
     }
     loadMethods();

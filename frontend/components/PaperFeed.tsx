@@ -15,6 +15,7 @@ const logRender = (
   startTime: number,
   commitTime: number
 ) => {
+  if (process.env.NODE_ENV !== "development") return;
   console.group(`[Profiler] ${id} (${phase})`);
   console.log(`- Actual duration: ${actualDuration.toFixed(2)}ms`);
   console.log(`- Base duration: ${baseDuration.toFixed(2)}ms`);
@@ -413,11 +414,15 @@ export default function PaperList({
 
   // Track page load performance
   useEffect(() => {
-    console.log(`[PaperList] Page ${page} selectedTag="${selectedTag}" start loading papers count:`, papers.length);
+    if (process.env.NODE_ENV === "development") {
+      console.log(`[PaperList] Page ${page} selectedTag="${selectedTag}" start loading papers count:`, papers.length);
+    }
     const startTime = performance.now();
     const endLoad = () => {
       const duration = performance.now() - startTime;
-      console.log(`[PaperList] Load complete in ${duration.toFixed(2)}ms`);
+      if (process.env.NODE_ENV === "development") {
+        console.log(`[PaperList] Load complete in ${duration.toFixed(2)}ms`);
+      }
     };
     endLoad();
   }, [page, selectedTag, filterParams, period, papers.length]);
@@ -432,7 +437,7 @@ export default function PaperList({
       scrollContainer.scrollHeight - 500;
 
     if (nearBottom && !loading && hasMore) {
-      console.log(`[PaperList] Near bottom, loading page ${page + 1}`);
+      if (process.env.NODE_ENV === "development") console.log(`[PaperList] Near bottom, loading page ${page + 1}`);
       setPage((prev) => prev + 1);
     }
   }, [loading, hasMore, page]);
@@ -483,14 +488,14 @@ export default function PaperList({
           period,
         });
         const apiDuration = performance.now() - apiStartTime;
-        console.log(`[PaperList] API call completed in ${apiDuration.toFixed(2)}ms`);
+        if (process.env.NODE_ENV === "development") console.log(`[PaperList] API call completed in ${apiDuration.toFixed(2)}ms`);
 
         setHasMore(result.hasMore);
 
         setPapers((prev) => {
           const existingSlugs = new Set(prev.map(p => p.slug));
           const newPapers = result.papers.filter(p => !existingSlugs.has(p.slug));
-          console.log(`[PaperList] Adding ${newPapers.length} new papers, total now ${prev.length + newPapers.length}`);
+          if (process.env.NODE_ENV === "development") console.log(`[PaperList] Adding ${newPapers.length} new papers, total now ${prev.length + newPapers.length}`);
           return [...prev, ...newPapers];
         });
         setError(null);
