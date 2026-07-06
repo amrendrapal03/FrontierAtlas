@@ -39,14 +39,14 @@ RightSidebarSlot.displayName = "RightSidebarSlot";
 export default function Home() {
   const [selectedTag, setSelectedTag] = useState<string | undefined>(undefined);
   const [activeSort, setActiveSort] = useState<string>("Latest Papers");
-  const [selectedPeriod, setSelectedPeriod] = useState<string>("All Time");
+  const [selectedPeriod, setSelectedPeriod] = useState<string>("All time");
 
   // Stealthy Memory Check: Restore filters from sessionStorage if they exist
   useEffect(() => {
     const savedSort = sessionStorage.getItem("atlas_activeSort");
     const savedPeriod = sessionStorage.getItem("atlas_selectedPeriod");
-    if (savedSort) setActiveSort(savedSort);
-    if (savedPeriod) setSelectedPeriod(savedPeriod);
+    if (savedSort && savedSort !== "undefined" && savedSort !== "null") setActiveSort(savedSort);
+    if (savedPeriod && savedPeriod !== "undefined" && savedPeriod !== "null") setSelectedPeriod(savedPeriod);
   }, []);
 
   // Save user preferences to memory when they change
