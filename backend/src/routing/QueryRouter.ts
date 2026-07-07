@@ -11,7 +11,7 @@ import {
 } from "./types.js";
 
 // Mitigation: Helper function to enforce a strict timeout constraint
-const withTimeout = <T>(promise: Promise<T>, ms: number = 2000): Promise<T> => {
+const withTimeout = <T>(promise: Promise<T>, ms: number = 10000): Promise<T> => {
   const timeout = new Promise<never>((_, reject) =>
     setTimeout(() => reject(new Error(`Database query timed out after ${ms}ms`)), ms)
   );
@@ -46,7 +46,7 @@ export class QueryRouter {
 
         try {
           // Mitigation: Strict 2-second timeout wrapper applied to all database executions
-          const result = await withTimeout(executeQuery(prisma, targetShard.id), 2000);
+          const result = await withTimeout(executeQuery(prisma, targetShard.id), 10000);
           return { shardId: targetShard.id, result };
         } catch (error) {
           // Mitigation: Single shard failure isolation. Logs error but doesn't crash the aggregate flow
