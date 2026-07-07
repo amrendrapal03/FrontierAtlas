@@ -4,7 +4,7 @@ import Link from "next/link";
 import { MethodsHero } from "@/components/MethodsHero";
 import { CategoryRow } from "@/components/CategoryRow";
 import Navbar from "@/components/Navbar";
-import { atlasUiFont } from "@/lib/fonts";
+
 import { fetchApi } from "@/lib/api";
 
 async function getTaxonomy() {
