@@ -146,4 +146,28 @@ app.route("/api/v1/discussions", discussionRoutes);
 app.route("/api/v1/methods", methodRoutes);
 app.route("/api/v1/benchmarks", benchmarkRoutes);
 
-export default app;
+export default {
+  fetch: app.fetch,
+  async scheduled(event: any, env: Env["Bindings"], ctx: any) {
+    console.log("🔥 Running Cache Warmer Cron...");
+    const endpointsToWarm = [
+      "http://localhost/api/v1/research-papers?sort=trending",
+      "http://localhost/api/v1/research-papers?sort=latest",
+      "http://localhost/api/v1/tasks",
+      "http://localhost/api/v1/models?limit=50",
+      "http://localhost/api/v1/benchmarks",
+      "http://localhost/api/v1/authors?limit=50"
+    ];
+
+    for (const url of endpointsToWarm) {
+      try {
+        const req = new Request(url);
+        // Fire request directly into the Hono app to populate the Redis cache without network latency
+        await app.request(req, env, ctx);
+      } catch (err) {
+        console.error(`Cache warmer failed for ${url}:`, err);
+      }
+    }
+    console.log("✅ Cache Warmer Complete");
+  }
+};
