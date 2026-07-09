@@ -137,11 +137,11 @@ const getCompletenessScore = (paper: PaperQueryItem): number => {
     paper.pdfUrl,
     paper.githubUrl,
     paper.language,
-    paper.authors.length,
-    paper.tasks.length,
-    paper.methods.length,
-    paper.sotaClaims.length,
-    paper.rankings.length,
+    paper.authors?.length || 0,
+    paper.tasks?.length || 0,
+    paper.methods?.length || 0,
+    paper.sotaClaims?.length || 0,
+    paper.rankings?.length || 0,
   ];
 
   return fields.reduce<number>((score, value) => score + (value ? 1 : 0), 0);
