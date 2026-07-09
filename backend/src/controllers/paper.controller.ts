@@ -134,7 +134,7 @@ export const getPapers = async (c: Context) => {
 
 export const getPaperThumbnailBySlug = async (c: Context) => {
   const queryRouter = c.var.queryRouter as QueryRouter;
-  const slug = c.req.param("slug");
+  const slug = c.req.param("slug") as string;
 
   try {
     const redis = redisManager.getClient();
@@ -157,7 +157,7 @@ export const getPaperThumbnailBySlug = async (c: Context) => {
     }
 
     try {
-      await redis.set(cacheKey, JSON.stringify(paper), "EX", 86400); // cache for 1 day
+      await redis.set(cacheKey, JSON.stringify(paper), { ex: 86400 }); // cache for 1 day
     } catch (err) {
       console.error("Redis SET failed:", err);
     }

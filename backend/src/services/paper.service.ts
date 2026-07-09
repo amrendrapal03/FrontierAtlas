@@ -404,16 +404,16 @@ export const getPapers = async (
       : null;
 
   return {
-    papers: pagePapers.map((paper, index) => {
+    papers: pagePapers.map((paper: any, index: number) => {
       if (page === 1 && index >= 8) {
         paper.thumbnailUrl = null;
         (paper as any).thumbnail_url = null;
       }
       return {
         ...exposeThumbnailUrl(paper),
-        authors: paper.authors.map(({ author }) => author),
-        tasks: paper.tasks.map(({ task }) => task),
-        methods: paper.methods.map(({ method }) => method),
+        authors: paper.authors?.map(({ author }: any) => author) || [],
+        tasks: paper.tasks?.map(({ task }: any) => task) || [],
+        methods: paper.methods?.map(({ method }: any) => method) || [],
       };
     }),
     total,

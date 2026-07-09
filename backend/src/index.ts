@@ -163,7 +163,7 @@ export default {
       try {
         const req = new Request(url);
         // Fire request directly into the Hono app to populate the Redis cache without network latency
-        await app.request(req, env, ctx);
+        await app.request(req, undefined, env, ctx);
       } catch (err) {
         console.error(`Cache warmer failed for ${url}:`, err);
       }
