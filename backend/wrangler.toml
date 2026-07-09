@@ -26,4 +26,4 @@ head_sampling_rate = 0.1
 
 # ── Scheduled Cache Warmer ──
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["*/15 * * * *"]
