@@ -279,7 +279,8 @@ const PaperThumbnail = memo(
       const observer = new IntersectionObserver((entries) => {
         if (entries[0].isIntersecting) {
           observer.disconnect();
-          fetch(`/api/v1/research-papers/${encodeURIComponent(slug)}`)
+          const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+          fetch(`${baseUrl}/api/v1/research-papers/${encodeURIComponent(slug)}`)
             .then(res => res.json())
             .then(json => {
               const rawThumb = json?.data?.thumbnailUrl || json?.data?.thumbnail_url || json?.data?.thumbnail;
