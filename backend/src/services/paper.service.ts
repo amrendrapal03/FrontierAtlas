@@ -333,10 +333,7 @@ export const getPapers = async (
     sort,
   );
   const deduplicatedPapers = deduplicatePapers(mergedPapers);
-  const globallySortedPapers = SortingEngine.sort<PaperQueryItem>(
-    deduplicatedPapers,
-    sort,
-  );
+  const globallySortedPapers = deduplicatedPapers; // Already perfectly sorted by nWayMerge and Map insertion order
   const total = globallySortedPapers.length;
 
   const decodedCursor = query.cursor
