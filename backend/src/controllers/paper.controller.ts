@@ -132,6 +132,46 @@ export const getPapers = async (c: Context) => {
   }
 };
 
+export const getPaperThumbnailBySlug = async (c: Context) => {
+  const queryRouter = c.var.queryRouter as QueryRouter;
+  const slug = c.req.param("slug");
+
+  try {
+    const redis = redisManager.getClient();
+    const cacheKey = `paper_thumb:${slug}`;
+
+    let cached = null;
+    try {
+      cached = await redis.get(cacheKey);
+    } catch (err) {
+      console.error("Redis GET failed:", err);
+    }
+
+    if (cached) {
+      return c.json({ status: "success", data: cached }, 200);
+    }
+
+    const paper = await paperService.getPaperThumbnailBySlug(queryRouter, slug);
+    if (!paper) {
+      return c.json({ status: "error", message: "Paper not found" }, 404);
+    }
+
+    try {
+      await redis.set(cacheKey, JSON.stringify(paper), "EX", 86400); // cache for 1 day
+    } catch (err) {
+      console.error("Redis SET failed:", err);
+    }
+
+    return c.json({ status: "success", data: paper }, 200);
+  } catch (error) {
+    console.error(`Error fetching thumbnail for paper ${slug}:`, error);
+    return c.json(
+      { status: "error", message: "Failed to fetch thumbnail" },
+      500,
+    );
+  }
+};
+
 export const getPaperBySlug = async (c: Context) => {
   const queryRouter = c.var.queryRouter as QueryRouter;
   const slug = c.req.param("slug") as string;
