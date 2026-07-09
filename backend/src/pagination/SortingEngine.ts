@@ -58,7 +58,9 @@ const compareValues = (
 
   let result: number;
   if (typeof a === 'string' || typeof b === 'string') {
-    result = String(a).localeCompare(String(b));
+    const strA = String(a);
+    const strB = String(b);
+    result = strA === strB ? 0 : strA < strB ? -1 : 1;
   } else {
     result = a < b ? -1 : 1;
   }
