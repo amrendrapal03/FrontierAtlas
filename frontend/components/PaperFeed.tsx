@@ -276,32 +276,40 @@ const PaperThumbnail = memo(
       if (thumbnail) return; // Already have thumbnail from server
       if (!slug) return; // No slug to fetch
 
+      let timeoutId: NodeJS.Timeout;
       const observer = new IntersectionObserver((entries) => {
         if (entries[0].isIntersecting) {
-          observer.disconnect();
-          const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-          fetch(`${baseUrl}/api/v1/research-papers/${encodeURIComponent(slug)}`)
-            .then(res => res.json())
-            .then(json => {
-              const rawThumb = json?.data?.thumbnailUrl || json?.data?.thumbnail_url || json?.data?.thumbnail;
-              if (rawThumb && rawThumb !== "FAILED_404") {
-                if (rawThumb.startsWith("/9j/") || rawThumb.startsWith("iVBORw0KGgo")) {
-                  setLocalThumbnail(`data:image/jpeg;base64,${rawThumb}`);
-                } else if (rawThumb.startsWith("/") || rawThumb.startsWith("http") || rawThumb.startsWith("data:")) {
-                  setLocalThumbnail(rawThumb);
+          timeoutId = setTimeout(() => {
+            observer.disconnect();
+            const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+            fetch(`${baseUrl}/api/v1/research-papers/${encodeURIComponent(slug)}`)
+              .then(res => res.json())
+              .then(json => {
+                const rawThumb = json?.data?.thumbnailUrl || json?.data?.thumbnail_url || json?.data?.thumbnail;
+                if (rawThumb && rawThumb !== "FAILED_404") {
+                  if (rawThumb.startsWith("/9j/") || rawThumb.startsWith("iVBORw0KGgo")) {
+                    setLocalThumbnail(`data:image/jpeg;base64,${rawThumb}`);
+                  } else if (rawThumb.startsWith("/") || rawThumb.startsWith("http") || rawThumb.startsWith("data:")) {
+                    setLocalThumbnail(rawThumb);
+                  } else {
+                    setHasError(true);
+                  }
                 } else {
                   setHasError(true);
                 }
-              } else {
-                setHasError(true);
-              }
-            })
-            .catch(() => setHasError(true));
+              })
+              .catch(() => setHasError(true));
+          }, 250); // 250ms delay
+        } else {
+          clearTimeout(timeoutId);
         }
-      }, { rootMargin: "200px" });
+      }, { rootMargin: "100px" });
 
       if (containerRef.current) observer.observe(containerRef.current);
-      return () => observer.disconnect();
+      return () => {
+        clearTimeout(timeoutId);
+        observer.disconnect();
+      };
     }, [thumbnail, slug]);
 
     return (
