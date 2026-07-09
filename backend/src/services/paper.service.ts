@@ -296,14 +296,21 @@ export const getPapers = async (
   const routingResult = await queryRouter.routeQuery<PaperQueryResult>(
     intent,
     async (prisma, _shardId) => {
-      const paperSelectWithoutThumbnail = { ...paperSelect };
-      delete (paperSelectWithoutThumbnail as any).thumbnailUrl;
+      // Pass 1: Fetch only the sorting columns and identifiers
+      const lightweightSelect = {
+        id: true,
+        slug: true,
+        publicationDate: true,
+        githubStars: true,
+        citationCount: true,
+        title: true,
+      };
 
       const top8 = await prisma.paper.findMany({
         where,
         orderBy,
         take: 8,
-        select: paperSelect,
+        select: lightweightSelect as any,
       });
 
       let rest: any[] = [];
@@ -313,7 +320,7 @@ export const getPapers = async (
           orderBy,
           take: perShardTake - 8,
           skip: 8,
-          select: paperSelectWithoutThumbnail,
+          select: lightweightSelect as any,
         });
       }
 
@@ -348,12 +355,47 @@ export const getPapers = async (
 
   const startIndex = decodedCursor ? cursorIndex + 1 : skip;
   const safeStartIndex = Math.max(startIndex, 0);
-  const pagePapers = globallySortedPapers.slice(
+  const lightweightPagePapers = globallySortedPapers.slice(
     safeStartIndex,
     safeStartIndex + limit,
   );
-  const hasMore = safeStartIndex + pagePapers.length < total;
-  const lastPaper = pagePapers[pagePapers.length - 1];
+  const hasMore = safeStartIndex + lightweightPagePapers.length < total;
+  const lastPaper = lightweightPagePapers[lightweightPagePapers.length - 1];
+  
+  // Pass 2: Fetch the full details for ONLY the papers on this page
+  let pagePapers: any[] = [];
+  if (lightweightPagePapers.length > 0) {
+    const pageSlugs = lightweightPagePapers.map(p => p.slug);
+    
+    const intentPass2: QueryIntent = {
+      type: QueryType.READ,
+      entity: "paper",
+      operation: "findMany",
+      filters: { slugs: pageSlugs },
+    };
+    
+    const pass2Result = await queryRouter.routeQuery<any>(
+      intentPass2,
+      async (prisma) => {
+        return prisma.paper.findMany({
+          where: { slug: { in: pageSlugs } },
+          select: paperSelect,
+        });
+      }
+    );
+    
+    const fullPapersMap = new Map();
+    for (const papers of pass2Result.results) {
+      if (Array.isArray(papers)) {
+        for (const p of papers) {
+          fullPapersMap.set(p.slug, p);
+        }
+      }
+    }
+    
+    // Maintain the sorted order
+    pagePapers = lightweightPagePapers.map(lightweightPaper => fullPapersMap.get(lightweightPaper.slug)).filter(Boolean);
+  }
   const nextCursor =
     hasMore && lastPaper
       ? CursorManager.encodeCursor(
@@ -362,16 +404,16 @@ export const getPapers = async (
       : null;
 
   return {
-    papers: pagePapers.map((paper, index) => {
-      if (index >= 8) {
+    papers: pagePapers.map((paper: any, index: number) => {
+      if (page === 1 && index >= 8) {
         paper.thumbnailUrl = null;
         (paper as any).thumbnail_url = null;
       }
       return {
         ...exposeThumbnailUrl(paper),
-        authors: paper.authors.map(({ author }) => author),
-        tasks: paper.tasks.map(({ task }) => task),
-        methods: paper.methods.map(({ method }) => method),
+        authors: paper.authors?.map(({ author }: any) => author) || [],
+        tasks: paper.tasks?.map(({ task }: any) => task) || [],
+        methods: paper.methods?.map(({ method }: any) => method) || [],
       };
     }),
     total,
@@ -379,6 +421,31 @@ export const getPapers = async (
     hasMore,
     nextCursor,
   };
+};
+
+export const getPaperThumbnailBySlug = async (
+  queryRouter: QueryRouter,
+  slug: string,
+) => {
+  const intent: QueryIntent = {
+    type: QueryType.READ,
+    entity: "paper",
+    operation: "findUnique",
+    filters: { slug },
+  };
+
+  const routingResult = await queryRouter.routeQuery(
+    intent,
+    async (prisma, _shardId) => {
+      return prisma.paper.findUnique({
+        where: { slug },
+        select: { thumbnailUrl: true },
+      });
+    },
+  );
+
+  const paper = routingResult.results.find((p) => p !== null);
+  return paper ? { thumbnailUrl: paper.thumbnailUrl } : null;
 };
 
 export const getPaperBySlug = async (

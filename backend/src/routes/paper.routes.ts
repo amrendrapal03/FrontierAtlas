@@ -34,6 +34,7 @@ paperRoutes.get("/id/:id", paperController.getPaperById as any);
 
 paperRoutes.get("/", paperController.getPapers as any);
 
+paperRoutes.get("/:slug/thumbnail", paperController.getPaperThumbnailBySlug as any);
 paperRoutes.get("/:slug", paperController.getPaperBySlug as any);
 
 paperRoutes.post(

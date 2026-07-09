@@ -282,7 +282,7 @@ const PaperThumbnail = memo(
           timeoutId = setTimeout(() => {
             observer.disconnect();
             const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-            fetch(`${baseUrl}/api/v1/research-papers/${encodeURIComponent(slug)}`)
+            fetch(`${baseUrl}/api/v1/research-papers/${encodeURIComponent(slug)}/thumbnail`)
               .then(res => res.json())
               .then(json => {
                 const rawThumb = json?.data?.thumbnailUrl || json?.data?.thumbnail_url || json?.data?.thumbnail;
