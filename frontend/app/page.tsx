@@ -1,9 +1,7 @@
-export const runtime = "edge";
 import HomeContent from "@/components/HomeContent";
 import { getPapers } from "@/lib/paperApi";
 
-export const dynamic = "force-dynamic";
-
+export const revalidate = 60;
 export default async function Home() {
   try {
     const initialPapers = await getPapers({ page: 1, sort: "latest", period: "all" });

@@ -296,12 +296,28 @@ export const getPapers = async (
   const routingResult = await queryRouter.routeQuery<PaperQueryResult>(
     intent,
     async (prisma, _shardId) => {
-      return prisma.paper.findMany({
+      const paperSelectWithoutThumbnail = { ...paperSelect };
+      delete (paperSelectWithoutThumbnail as any).thumbnailUrl;
+
+      const top8 = await prisma.paper.findMany({
         where,
         orderBy,
-        take: perShardTake,
+        take: 8,
         select: paperSelect,
       });
+
+      let rest: any[] = [];
+      if (perShardTake > 8) {
+        rest = await prisma.paper.findMany({
+          where,
+          orderBy,
+          take: perShardTake - 8,
+          skip: 8,
+          select: paperSelectWithoutThumbnail,
+        });
+      }
+
+      return [...top8, ...rest];
     },
   );
 
@@ -346,12 +362,18 @@ export const getPapers = async (
       : null;
 
   return {
-    papers: pagePapers.map((paper) => ({
-      ...exposeThumbnailUrl(paper),
-      authors: paper.authors.map(({ author }) => author),
-      tasks: paper.tasks.map(({ task }) => task),
-      methods: paper.methods.map(({ method }) => method),
-    })),
+    papers: pagePapers.map((paper, index) => {
+      if (index >= 8) {
+        paper.thumbnailUrl = null;
+        (paper as any).thumbnail_url = null;
+      }
+      return {
+        ...exposeThumbnailUrl(paper),
+        authors: paper.authors.map(({ author }) => author),
+        tasks: paper.tasks.map(({ task }) => task),
+        methods: paper.methods.map(({ method }) => method),
+      };
+    }),
     total,
     page,
     hasMore,

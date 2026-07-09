@@ -23,3 +23,7 @@ SHARD_5_DATABASE_URL = ""
 [observability]
 enabled = true
 head_sampling_rate = 0.1
+
+# ── Scheduled Cache Warmer ──
+[triggers]
+crons = ["*/15 * * * *"]

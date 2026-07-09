@@ -267,14 +267,47 @@ const isValidImageSrc = (src: string) => {
 };
 
 const PaperThumbnail = memo(
-  ({ title, thumbnail }: { title: string; thumbnail: string }) => {
+  ({ title, thumbnail, slug }: { title: string; thumbnail: string; slug?: string }) => {
     const [hasError, setHasError] = useState(false);
+    const [localThumbnail, setLocalThumbnail] = useState(thumbnail);
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+      if (thumbnail) return; // Already have thumbnail from server
+      if (!slug) return; // No slug to fetch
+
+      const observer = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          observer.disconnect();
+          fetch(`/api/v1/research-papers/${encodeURIComponent(slug)}`)
+            .then(res => res.json())
+            .then(json => {
+              const rawThumb = json?.data?.thumbnailUrl || json?.data?.thumbnail_url || json?.data?.thumbnail;
+              if (rawThumb && rawThumb !== "FAILED_404") {
+                if (rawThumb.startsWith("/9j/") || rawThumb.startsWith("iVBORw0KGgo")) {
+                  setLocalThumbnail(`data:image/jpeg;base64,${rawThumb}`);
+                } else if (rawThumb.startsWith("/") || rawThumb.startsWith("http") || rawThumb.startsWith("data:")) {
+                  setLocalThumbnail(rawThumb);
+                } else {
+                  setHasError(true);
+                }
+              } else {
+                setHasError(true);
+              }
+            })
+            .catch(() => setHasError(true));
+        }
+      }, { rootMargin: "200px" });
+
+      if (containerRef.current) observer.observe(containerRef.current);
+      return () => observer.disconnect();
+    }, [thumbnail, slug]);
 
     return (
-      <div className="w-full xl:w-[170px] h-[180px] sm:h-[220px] xl:h-[240px] shrink-0 border border-[#E5E5E0] rounded-md xl:rounded-none overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.07)] relative flex items-center justify-center">
-        {isValidImageSrc(thumbnail) && !hasError ? (
+      <div ref={containerRef} className="w-full xl:w-[170px] h-[180px] sm:h-[220px] xl:h-[240px] shrink-0 border border-[#E5E5E0] rounded-md xl:rounded-none overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.07)] relative flex items-center justify-center">
+        {isValidImageSrc(localThumbnail) && !hasError ? (
           <Image
-            src={thumbnail}
+            src={localThumbnail}
             alt={title || "Paper thumbnail"}
             fill
             className="object-cover object-top"
@@ -353,7 +386,7 @@ const PaperCard = memo(({ paper }: { paper: Paper }) => {
       <div className="group flex flex-col xl:flex-row gap-4 xl:gap-6 p-4 xl:py-6 xl:px-6 border xl:border-x-0 xl:border-t-0 border-[#E5E5E0] bg-white xl:bg-transparent min-w-0 cursor-pointer hover:shadow-lg xl:hover:bg-white xl:hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all duration-300 ease-out rounded-xl xl:rounded-none h-full hover:-translate-y-[2px] xl:hover:-translate-y-1 relative hover:z-10 active:scale-[0.99]">
         {/* LEFT — PDF thumbnail */}
         <div className="flex flex-col justify-center shrink-0 w-full xl:w-auto">
-          <PaperThumbnail title={paper.title} thumbnail={paper.thumbnail} />
+          <PaperThumbnail title={paper.title} thumbnail={paper.thumbnail} slug={paper.slug} />
         </div>
 
         {/* RIGHT — Content */}
