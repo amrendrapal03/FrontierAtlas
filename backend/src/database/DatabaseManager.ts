@@ -56,13 +56,20 @@ export class DatabaseManager {
     return this.getConnectionString(shard);
   }
 
+  private readonly prismaClients = new Map<ShardId, PrismaClient>();
+
   public getClient(shard: ShardId): PrismaClient {
+    let client = this.prismaClients.get(shard);
+    if (client) {
+      return client;
+    }
+
     const connectionString = this.getConnectionString(shard);
     const isNeon = connectionString.includes("neon.tech");
 
     if (isNeon) {
       const adapter = new PrismaNeon({ connectionString });
-      return new PrismaClient({ adapter });
+      client = new PrismaClient({ adapter });
     } else {
       let pool = this.pools.get(shard);
       if (!pool) {
@@ -70,8 +77,11 @@ export class DatabaseManager {
         this.pools.set(shard, pool);
       }
       const adapter = new PrismaPg(pool);
-      return new PrismaClient({ adapter });
+      client = new PrismaClient({ adapter });
     }
+    
+    this.prismaClients.set(shard, client);
+    return client;
   }
 
   public async checkShard(shard: ShardId): Promise<boolean> {
@@ -102,9 +112,13 @@ export class DatabaseManager {
   }
 
   public async disconnectAll(): Promise<void> {
+    for (const client of this.prismaClients.values()) {
+      await client.$disconnect();
+    }
     for (const pool of this.pools.values()) {
       await pool.end();
     }
-    this.pools.clear();
+    // DO NOT clear prismaClients map! We want to cache the AST across requests to avoid CPU limit exhaustion.
+    // The WebSockets will be closed by $disconnect(), but the AST remains in memory.
   }
 }

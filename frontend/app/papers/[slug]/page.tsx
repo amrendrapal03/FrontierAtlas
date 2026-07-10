@@ -1,130 +1,50 @@
-"use client";
-export const runtime = "edge";
 import { ArrowLeft, AlertCircle, BookOpen } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useState, useEffect } from "react";
 import { getPaperBySlug } from "@/lib/papers";
-import type { PaperDetail as PaperDetailType } from "@/lib/papers";
 import PaperDetail from "@/components/PaperDetail";
 import Navbar from "@/components/Navbar";
+import type { Metadata } from "next";
 
-function Skeleton() {
-  return (
-    <div className="w-full max-w-7xl mx-auto px-5 lg:px-6 py-6 lg:py-8 animate-pulse">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 mb-6">
-        <div className="h-3 bg-gray-200 rounded w-10" />
-        <span className="text-gray-300">›</span>
-        <div className="h-3 bg-gray-200 rounded w-48" />
-      </div>
+export const runtime = "edge";
 
-      {/* Hero skeleton: content + inline preview */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-8 mb-8 items-start">
-        <div>
-          <div className="h-12 bg-gray-200 rounded w-40 mb-4" />
-          <div className="h-10 bg-gray-200 rounded w-[88%] mb-3" />
-          <div className="h-10 bg-gray-200 rounded w-[72%] mb-6" />
-          <div className="h-4 bg-gray-200 rounded w-64 mb-4" />
-          <div className="flex gap-3 mb-6">
-            <div className="h-4 bg-gray-200 rounded w-20" />
-            <div className="h-4 bg-gray-200 rounded w-24" />
-            <div className="h-4 bg-gray-200 rounded w-28" />
-          </div>
-          <div className="flex flex-wrap gap-2 mb-6">
-            <div className="h-10 bg-gray-200 rounded-full w-20" />
-            <div className="h-10 bg-gray-200 rounded-full w-24" />
-            <div className="h-10 bg-gray-200 rounded-full w-20" />
-            <div className="h-10 bg-gray-200 rounded-full w-24" />
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 pt-6 border-t border-gray-100">
-            <div className="h-20 bg-gray-100 rounded-xl" />
-            <div className="h-20 bg-gray-100 rounded-xl" />
-            <div className="h-20 bg-gray-100 rounded-xl" />
-            <div className="h-20 bg-gray-100 rounded-xl" />
-            <div className="h-20 bg-gray-100 rounded-xl" />
-          </div>
-        </div>
-        <div className="hidden lg:block">
-          <div className="h-3 bg-gray-200 rounded w-24 mb-3" />
-          <div className="aspect-[3/4] bg-gray-100 rounded-2xl border border-gray-200" />
-        </div>
-      </div>
-
-      {/* Main content skeleton */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6 lg:gap-8">
-        <div className="space-y-4">
-          <div>
-            <div className="h-4 bg-gray-200 rounded w-32 mb-3" />
-            <div className="bg-white border border-gray-100 rounded-xl p-4 space-y-3">
-              <div className="h-3 bg-gray-100 rounded w-full" />
-              <div className="h-3 bg-gray-100 rounded w-3/4" />
-            </div>
-          </div>
-          <div>
-            <div className="h-4 bg-gray-200 rounded w-24 mb-3" />
-            <div className="bg-white border border-gray-100 rounded-xl p-4 space-y-3">
-              <div className="h-3 bg-gray-100 rounded w-full" />
-              <div className="h-3 bg-gray-100 rounded w-full" />
-              <div className="h-3 bg-gray-100 rounded w-full" />
-              <div className="h-3 bg-gray-100 rounded w-5/6" />
-            </div>
-          </div>
-        </div>
-        <div className="space-y-4">
-          <div className="bg-white border border-gray-100 rounded-xl p-4 space-y-3">
-            <div className="h-3 bg-gray-200 rounded w-16" />
-            <div className="h-4 bg-gray-100 rounded w-full" />
-            <div className="h-4 bg-gray-100 rounded w-2/3" />
-          </div>
-          <div className="bg-white border border-gray-100 rounded-xl p-4 space-y-3">
-            <div className="h-3 bg-gray-200 rounded w-14" />
-            <div className="h-4 bg-gray-100 rounded w-3/4" />
-            <div className="h-4 bg-gray-100 rounded w-1/2" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+interface Props {
+  params: Promise<{ slug: string }>;
 }
 
-export default function PaperPage() {
-  const params = useParams();
-  const slug = params?.slug as string;
-  const [paper, setPaper] = useState<PaperDetailType | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [notFound, setNotFound] = useState(false);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  try {
+    const { slug } = await params;
+    const paper = await getPaperBySlug(slug);
+    return {
+      title: `${paper.title} | Frontier Atlas`,
+      description: paper.abstract || paper.tlDr || `Details and insights about ${paper.title}`,
+    };
+  } catch (e) {
+    return {
+      title: "Paper | Frontier Atlas",
+    };
+  }
+}
 
-  useEffect(() => {
-    if (!slug) return;
+export default async function PaperPage({ params }: Props) {
+  const { slug } = await params;
+  let paper = null;
+  let error = null;
+  let notFound = false;
 
-    async function loadPaper() {
-      setLoading(true);
-      setError(null);
-      setNotFound(false);
-      try {
-        const data = await getPaperBySlug(slug);
-        setPaper(data);
-      } catch (err: unknown) {
-        if (err instanceof Error && err.message.includes("404")) {
-          setNotFound(true);
-        } else {
-          setError("Failed to load paper. Please try again later.");
-        }
-      } finally {
-        setLoading(false);
-      }
+  try {
+    paper = await getPaperBySlug(slug);
+  } catch (err: any) {
+    if (err?.message?.includes("404")) {
+      notFound = true;
+    } else {
+      error = "Failed to load paper. Please try again later.";
     }
-
-    loadPaper();
-  }, [slug]);
+  }
 
   let content = null;
 
-  if (loading) {
-    content = <Skeleton />;
-  } else if (notFound) {
+  if (notFound) {
     content = (
       <div className="w-full max-w-7xl mx-auto px-5 lg:px-6 py-6 lg:py-8">
         <nav className="flex items-center gap-2 text-sm text-gray-500 mb-8">
@@ -166,12 +86,6 @@ export default function PaperPage() {
           </div>
           <h2 className="text-2xl font-bold text-red-600">Something went wrong</h2>
           <p className="text-sm text-gray-500">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-full text-sm font-semibold transition-colors mt-4"
-          >
-            Retry
-          </button>
         </div>
       </div>
     );
@@ -189,5 +103,3 @@ export default function PaperPage() {
     </div>
   );
 }
-
-
