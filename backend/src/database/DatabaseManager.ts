@@ -1,8 +1,8 @@
 import { PrismaClient } from "../generated/prisma/client";
-import { PrismaNeon } from "@prisma/adapter-neon";
+import { PrismaNeonHttp } from "@prisma/adapter-neon";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
-import { neonConfig } from "@neondatabase/serverless";
+import { neonConfig, neon } from "@neondatabase/serverless";
 
 export enum ShardId {
   SHARD_1 = 1,
@@ -68,7 +68,8 @@ export class DatabaseManager {
     const isNeon = connectionString.includes("neon.tech");
 
     if (isNeon) {
-      const adapter = new PrismaNeon({ connectionString });
+      const sql = neon(connectionString);
+      const adapter = new PrismaNeonHttp(sql);
       client = new PrismaClient({ adapter });
     } else {
       let pool = this.pools.get(shard);
