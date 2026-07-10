@@ -3,7 +3,6 @@ const API_BASE = (process.env.NEXT_PUBLIC_API_URL || defaultApiUrl).replace(/\/$
 export async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const url = `${API_BASE}${path}`;
-  console.log("DEBUG: Fetching URL ->", url);
   const response = await fetch(url, {
     ...options,
     headers: {

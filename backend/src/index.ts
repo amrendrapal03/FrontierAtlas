@@ -114,6 +114,8 @@ app.use("*", async (c, next) => {
 
   c.set("prisma", globalPrisma);
   c.set("databaseManager", globalDatabaseManager);
+  c.set("queryRouter", queryRouter);
+
   try {
     await next();
   } finally {
