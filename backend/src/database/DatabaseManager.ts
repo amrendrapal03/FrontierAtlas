@@ -20,10 +20,12 @@ export interface DatabaseUrls {
   SHARD_5_DATABASE_URL: string;
 }
 
+// Module-scoped global caches to persist database connections across Worker invocations
+const globalPools = new Map<ShardId, Pool>();
+const globalClients = new Map<ShardId, PrismaClient>();
+
 export class DatabaseManager {
   private readonly urls: DatabaseUrls;
-  private readonly pools = new Map<ShardId, Pool>();
-  private readonly clients = new Map<ShardId, PrismaClient>();
 
   constructor(urls: DatabaseUrls) {
     this.urls = urls;
@@ -58,7 +60,7 @@ export class DatabaseManager {
   }
 
   public getClient(shard: ShardId): PrismaClient {
-    let client = this.clients.get(shard);
+    let client = globalClients.get(shard);
     if (client) {
       return client;
     }
@@ -70,16 +72,16 @@ export class DatabaseManager {
       const adapter = new PrismaNeon({ connectionString });
       client = new PrismaClient({ adapter });
     } else {
-      let pool = this.pools.get(shard);
+      let pool = globalPools.get(shard);
       if (!pool) {
         pool = new Pool({ connectionString });
-        this.pools.set(shard, pool);
+        globalPools.set(shard, pool);
       }
       const adapter = new PrismaPg(pool);
       client = new PrismaClient({ adapter });
     }
     
-    this.clients.set(shard, client);
+    globalClients.set(shard, client);
     return client;
   }
 
@@ -91,8 +93,6 @@ export class DatabaseManager {
       return true;
     } catch {
       return false;
-    } finally {
-      await prisma.$disconnect();
     }
   }
 
@@ -111,14 +111,14 @@ export class DatabaseManager {
   }
 
   public async disconnectAll(): Promise<void> {
-    for (const client of this.clients.values()) {
+    for (const client of globalClients.values()) {
       await client.$disconnect();
     }
-    this.clients.clear();
+    globalClients.clear();
     
-    for (const pool of this.pools.values()) {
+    for (const pool of globalPools.values()) {
       await pool.end();
     }
-    this.pools.clear();
+    globalPools.clear();
   }
 }
