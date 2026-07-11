@@ -7,6 +7,7 @@ workers_dev = true
 # ── Environment Variables (set via `wrangler secret put DATABASE_URL` for secrets) ──
 [vars]
 NODE_VERSION = "22"
+DATABASE_URL = ""
 
 # ── Routes ──
 # Uncomment and customize for custom domain:
