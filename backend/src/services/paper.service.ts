@@ -1,8 +1,6 @@
 import { PrismaClient, Prisma } from "../generated/prisma/client";
 import { QueryRouter } from "../routing/index.js";
 
-import { ShardId } from "../database/shard-config.js";
-import { IdResolver } from "../routing/IdResolver";
 import { redisManager } from "../lib/redis.js";
 import { CursorManager } from "../pagination/CursorManager.js";
 import { SortingEngine } from "../pagination/SortingEngine.js";
@@ -540,10 +538,14 @@ export const getPaperBySlug = async (
 export const getPaperById = async (
   queryRouter: QueryRouter,
   id: string,
-  idResolver?: IdResolver,
 ) => {
-  const resolver = idResolver ?? new IdResolver(redisManager, queryRouter);
-  return resolver.resolvePaper(id);
+  const paper = await queryRouter.routeQuery(async (prisma: PrismaClient) => {
+    return prisma.paper.findUnique({
+      where: { id },
+      select: paperSelect,
+    });
+  });
+  return paper ? exposeThumbnailUrl(paper) : null;
 };
 
 export const updatePaper = async (
