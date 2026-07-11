@@ -6,6 +6,7 @@
   "main": "src/index.ts",
   "scripts": {
     "dev": "wrangler dev",
+    "build": "tsc --noEmit",
     "daily-sync": "npx prisma generate --schema=src/generated/prisma/schema.prisma && tsx scripts/daily-sync.ts",
     "import-papers-github": "tsx scripts/importPapersWithGithub.ts",
     "import-sota": "tsx scripts/importSota.ts",

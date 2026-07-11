@@ -271,8 +271,7 @@ export const getPapers = async (
   const limit = Math.max(Number(query.limit) || 20, 1);
   const page = Math.max(Number(query.page) || 1, 1);
   const skip = Number(query.skip) || (page - 1) * limit;
-  const perShardTake = Math.max(skip + limit + 1, limit + 1);
-  const sort = SortingEngine.normalizeSort(query.sort || "trending");
+  const sort = query.sort || "trending";
   const period = query.period || "all";
 
   const where: any = {};
@@ -320,60 +319,32 @@ export const getPapers = async (
               { slug: "asc" as const },
             ];
 
-  const papers = await queryRouter.routeQuery<PaperQueryResult>(
+  const papers = await queryRouter.routeQuery<any>(
     async (prisma: PrismaClient) => {
       return prisma.paper.findMany({
         where,
         orderBy,
-        take: perShardTake,
+        take: limit + 1, // Fetch one extra to determine hasMore
+        skip,
         select: paperSelect,
       });
     },
   );
 
-  const deduplicatedPapers = deduplicatePapers(papers);
-  const total = deduplicatedPapers.length;
-
-  const decodedCursor = query.cursor
-    ? CursorManager.decodeCursor(query.cursor)
-    : null;
-  if (decodedCursor) {
-    CursorManager.validateCursorSort(decodedCursor, sort);
-  }
-
-  const cursorIndex = decodedCursor
-    ? SortingEngine.findCursorIndex(deduplicatedPapers, decodedCursor)
-    : -1;
-  if (decodedCursor && cursorIndex === -1) {
-    throw new Error("Invalid cursor: cursor position was not found");
-  }
-
-  const startIndex = decodedCursor ? cursorIndex + 1 : skip;
-  const safeStartIndex = Math.max(startIndex, 0);
-  const pagePapers = deduplicatedPapers.slice(
-    safeStartIndex,
-    safeStartIndex + limit,
-  );
-  const hasMore = safeStartIndex + pagePapers.length < total;
-  const lastPaper = pagePapers[pagePapers.length - 1];
-  const nextCursor =
-    hasMore && lastPaper
-      ? CursorManager.encodeCursor(
-          SortingEngine.getCursorPayload(lastPaper, sort),
-        )
-      : null;
+  const hasMore = papers.length > limit;
+  const pagePapers = hasMore ? papers.slice(0, limit) : papers;
 
   return {
-    papers: pagePapers.map((paper) => ({
+    papers: pagePapers.map((paper: any) => ({
       ...exposeThumbnailUrl(paper),
-      authors: paper.authors.map(({ author }) => author),
-      tasks: paper.tasks.map(({ task }) => task),
-      methods: paper.methods.map(({ method }) => method),
+      authors: paper.authors.map(({ author }: any) => author),
+      tasks: paper.tasks.map(({ task }: any) => task),
+      methods: paper.methods.map(({ method }: any) => method),
     })),
-    total,
+    total: pagePapers.length, // Let the frontend use hasMore rather than a fake total
     page,
     hasMore,
-    nextCursor,
+    nextCursor: null, // Legacy cursor unused now
   };
 };
 
