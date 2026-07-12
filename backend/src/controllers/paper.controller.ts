@@ -85,7 +85,9 @@ export const getPapers = async (c: Context) => {
     }
 
     if (cached) {
-      return c.json(cached as any, 200);
+      return c.json(cached as any, 200, {
+        "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600"
+      });
     }
 
     const result = await paperService.getPapers(queryRouter, {
@@ -111,7 +113,9 @@ export const getPapers = async (c: Context) => {
       console.error("Redis SET failed:", err);
     }
 
-    return c.json(response, 200);
+    return c.json(response, 200, {
+      "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600"
+    });
   } catch (error: any) {
     console.error("Error in getPapers controller:", error);
     const message = error instanceof Error ? error.message : String(error);
@@ -148,7 +152,9 @@ export const getPaperBySlug = async (c: Context) => {
       if ((cached as any).is404) {
         return c.json(cached as any, 404);
       }
-      return c.json(cached as any, 200);
+      return c.json(cached as any, 200, {
+        "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600"
+      });
     }
 
     const paper = await paperService.getPaperBySlug(queryRouter, slug);
@@ -170,7 +176,9 @@ export const getPaperBySlug = async (c: Context) => {
       console.error("Redis SET failed:", err);
     }
 
-    return c.json(response, 200);
+    return c.json(response, 200, {
+      "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600"
+    });
   } catch (error: any) {
     return c.json({ status: "error", detail: error.message }, 500);
   }
