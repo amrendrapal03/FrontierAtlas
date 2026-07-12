@@ -1,11 +1,9 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { env } from "hono/adapter";
 import { PrismaClient } from "./generated/prisma/client.js";
 import { DatabaseManager } from "./database/DatabaseManager.js";
 import { QueryRouter } from "./routing/index.js";
 import { redisManager } from "./lib/redis";
-
 
 import authRoutes from "./routes/auth.routes.js";
 import paperRoutes from "./routes/paper.routes.js";
@@ -17,8 +15,7 @@ import discussionRoutes from "./routes/discussion.routes.js";
 import methodRoutes from "./routes/method.routes.js";
 import benchmarkRoutes from "./routes/benchmark.routes.js";
 
-
-// 1. Define BOTH Environment Bindings and Context Variables
+// Environment Bindings and Context Variables
 type Env = {
   Bindings: {
     DATABASE_URL: string;
@@ -34,7 +31,6 @@ type Env = {
   };
 };
 
-// Pass the full Env type to Hono
 const app = new Hono<Env>();
 
 // Configure CORS
@@ -50,7 +46,7 @@ app.use(
   }),
 );
 
-// 2. Per-Request Middleware
+// Per-Request Middleware
 app.use("*", async (c, next) => {
   const DATABASE_URL = c.env.DATABASE_URL as string;
   const QUERY_TIMEOUT_MS = c.env.QUERY_TIMEOUT_MS;
@@ -58,19 +54,15 @@ app.use("*", async (c, next) => {
   const REDIS_URL = c.env.UPSTASH_REDIS_REST_URL;
   const REDIS_TOKEN = c.env.UPSTASH_REDIS_REST_TOKEN;
 
-redisManager.connect(REDIS_URL, REDIS_TOKEN);
-
-
+  redisManager.connect(REDIS_URL, REDIS_TOKEN);
 
   // Strip quotes if they were included in the .dev.vars file
   const cleanUrl = DATABASE_URL ? DATABASE_URL.replace(/^"|"$/g, "") : "";
 
-
-
   // DatabaseManager and QueryRouter
- const databaseManager = new DatabaseManager({
-  DATABASE_URL: cleanUrl,
-});
+  const databaseManager = new DatabaseManager({
+    DATABASE_URL: cleanUrl,
+  });
   const queryRouter = new QueryRouter(databaseManager, QUERY_TIMEOUT_MS);
 
   c.set("prisma", databaseManager.getClient());
@@ -80,8 +72,6 @@ redisManager.connect(REDIS_URL, REDIS_TOKEN);
   try {
     await next();
   } finally {
-    // Clean up connections via database manager
-    await databaseManager.disconnectAll();
     await databaseManager.disconnectAll();
   }
 });
@@ -91,8 +81,6 @@ app.get("/health", (c) =>
   c.json({
     status: "ok",
     message: "FrontierAtlas V1 API is running perfectly! 🚀",
-    bindings: Object.keys(c.env),
-    dbUrl: c.env.DATABASE_URL,
   }),
 );
 app.route("/api/v1/auth", authRoutes);

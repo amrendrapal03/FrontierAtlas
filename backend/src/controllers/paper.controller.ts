@@ -123,8 +123,6 @@ export const getPapers = async (c: Context) => {
       {
         status: "error",
         detail: message,
-        dbUrl: (c.env as any).DATABASE_URL,
-        bindings: Object.keys(c.env || {}),
       },
       status,
     );
