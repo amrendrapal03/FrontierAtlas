@@ -46,21 +46,21 @@ const COLLECTIONS = [
 ];
 
 const POPULAR = [
-  { name: "MMLU",               slug: "mmlu"               },
-  { name: "GPQA",               slug: "gpqa"               },
-  { name: "Humanity's Last Exam",slug:"humanitys-last-exam" },
-  { name: "GSM8K",              slug: "gsm8k"              },
-  { name: "MATH",               slug: "math"               },
-  { name: "HumanEval",          slug: "humaneval"          },
-  { name: "MBPP",               slug: "mbpp"               },
-  { name: "SWE-Bench",          slug: "swe-bench-verified" },
-  { name: "Terminal-Bench",     slug: "terminal-bench"     },
-  { name: "MMMU",               slug: "mmmu"               },
-  { name: "MathVista",          slug: "mathvista"          },
-  { name: "OCRBench v2",        slug: "ocrbench-v2"        },
-  { name: "ParseBench",         slug: "parsebench"         },
-  { name: "ImageNet",           slug: "imagenet"           },
-  { name: "COCO",               slug: "coco-detection"     },
+  { name: "MMLU",                slug: "mmlu"               },
+  { name: "GPQA",                slug: "gpqa"               },
+  { name: "Humanity's Last Exam",slug: "humanitys-last-exam"},
+  { name: "GSM8K",               slug: "gsm8k"              },
+  { name: "MATH",                slug: "math"               },
+  { name: "HumanEval",           slug: "humaneval"          },
+  { name: "MBPP",                slug: "mbpp"               },
+  { name: "SWE-Bench",           slug: "swe-bench-verified" },
+  { name: "Terminal-Bench",      slug: "terminal-bench"     },
+  { name: "MMMU",                slug: "mmmu"               },
+  { name: "MathVista",           slug: "mathvista"          },
+  { name: "OCRBench v2",         slug: "ocrbench-v2"        },
+  { name: "ParseBench",          slug: "parsebench"         },
+  { name: "ImageNet",            slug: "imagenet"           },
+  { name: "COCO",                slug: "coco-detection"     },
 ];
 
 /* ══════════════════════════════════════════════════════════════
@@ -77,21 +77,21 @@ const STATUS_CFG: Record<string, { color: string; text: string; bg: string; bord
 
 function getMeta(name: string) {
   const n = name.toLowerCase();
-  if (n.includes("ocrbench v2"))        return { task:"Document OCR",            metric:"overall-en-private", status:"Active",     category:"OCR & Document AI", year:"2024" };
-  if (n.includes("ocrbench"))           return { task:"Document OCR",            metric:"score",              status:"Unmapped",   category:"OCR & Document AI", year:"2023" };
-  if (n.includes("olmocr"))             return { task:"Document Parsing",        metric:"pass-rate",          status:"Active",     category:"OCR & Document AI", year:"2024" };
-  if (n.includes("omnidoc"))            return { task:"Document Parsing",        metric:"composite",          status:"Active",     category:"OCR & Document AI", year:"2024" };
-  if (n.includes("swe-bench verified")) return { task:"Code Generation",         metric:"resolve-rate",       status:"Saturating", category:"Coding",            year:"2024" };
-  if (n.includes("humaneval"))          return { task:"Code Generation",         metric:"pass@1",             status:"Saturated",  category:"Coding",            year:"2021" };
-  if (n.includes("math"))               return { task:"Mathematical Reasoning",  metric:"accuracy",           status:"Saturating", category:"Mathematics",       year:"2021" };
-  if (n.includes("vqa"))                return { task:"Visual QA",               metric:"accuracy",           status:"Saturated",  category:"Vision",            year:"2017" };
-  if (n.includes("imagenet"))           return { task:"Image Classification",    metric:"top-1-accuracy",     status:"Saturated",  category:"Computer Vision",   year:"2012" };
-  if (n.includes("mmlu"))               return { task:"Question Answering",      metric:"accuracy",           status:"Active",     category:"Language",          year:"2021" };
-  if (n.includes("gsm8k"))              return { task:"Math Word Problems",       metric:"accuracy",           status:"Active",     category:"Mathematics",       year:"2021" };
-  if (n.includes("hellaswag"))          return { task:"Commonsense Reasoning",   metric:"accuracy",           status:"Saturated",  category:"Reasoning",         year:"2019" };
-  if (n.includes("arc"))                return { task:"Science QA",              metric:"accuracy",           status:"Active",     category:"Reasoning",         year:"2018" };
-  if (n.includes("coco"))               return { task:"Object Detection",        metric:"mAP",                status:"Active",     category:"Computer Vision",   year:"2014" };
-  return                                       { task:"General ML Evaluation",   metric:"accuracy",           status:"Active",     category:"General AI",        year:"2024" };
+  if (n.includes("ocrbench v2"))        return { task: "Document OCR",           metric: "overall-en-private", status: "Active",     category: "OCR & Document AI", year: "2024" };
+  if (n.includes("ocrbench"))           return { task: "Document OCR",           metric: "score",              status: "Unmapped",   category: "OCR & Document AI", year: "2023" };
+  if (n.includes("olmocr"))             return { task: "Document Parsing",       metric: "pass-rate",          status: "Active",     category: "OCR & Document AI", year: "2024" };
+  if (n.includes("omnidoc"))            return { task: "Document Parsing",       metric: "composite",          status: "Active",     category: "OCR & Document AI", year: "2024" };
+  if (n.includes("swe-bench verified")) return { task: "Code Generation",        metric: "resolve-rate",       status: "Saturating", category: "Coding",            year: "2024" };
+  if (n.includes("humaneval"))          return { task: "Code Generation",        metric: "pass@1",             status: "Saturated",  category: "Coding",            year: "2021" };
+  if (n.includes("math"))               return { task: "Mathematical Reasoning", metric: "accuracy",           status: "Saturating", category: "Mathematics",       year: "2021" };
+  if (n.includes("vqa"))                return { task: "Visual QA",              metric: "accuracy",           status: "Saturated",  category: "Vision",            year: "2017" };
+  if (n.includes("imagenet"))           return { task: "Image Classification",   metric: "top-1-accuracy",     status: "Saturated",  category: "Computer Vision",   year: "2012" };
+  if (n.includes("mmlu"))               return { task: "Question Answering",     metric: "accuracy",           status: "Active",     category: "Language",          year: "2021" };
+  if (n.includes("gsm8k"))              return { task: "Math Word Problems",      metric: "accuracy",           status: "Active",     category: "Mathematics",       year: "2021" };
+  if (n.includes("hellaswag"))          return { task: "Commonsense Reasoning",  metric: "accuracy",           status: "Saturated",  category: "Reasoning",         year: "2019" };
+  if (n.includes("arc"))                return { task: "Science QA",             metric: "accuracy",           status: "Active",     category: "Reasoning",         year: "2018" };
+  if (n.includes("coco"))               return { task: "Object Detection",       metric: "mAP",                status: "Active",     category: "Computer Vision",   year: "2014" };
+  return                                       { task: "General ML Evaluation",  metric: "accuracy",           status: "Active",     category: "General AI",        year: "2024" };
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -135,11 +135,10 @@ function DirectoryRow({ b }: { b: BenchmarkItem }) {
       </td>
       <td className="py-4 px-4 text-[12px] font-medium text-[#4A4A4A]">{meta.task}</td>
       <td className="py-4 px-4 text-[12px] font-medium text-[#6A6A6A]">{meta.category}</td>
-      <td className="py-4 px-4 text-[11px] font-mono text-[#777777] bg-[#FAFAF8]/50">{meta.metric}</td>
+      <td className="py-4 px-4 text-[11px] font-mono text-[#777777]">{meta.metric}</td>
       <td className="py-4 px-4">
         <span className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
-          <span className="w-1.5 h-1.5 rounded-full shrink-0"
-            style={{ background: cfg.color }} />
+          <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: cfg.color }} />
           {meta.status}
         </span>
       </td>
@@ -161,13 +160,10 @@ export default function BenchmarksPage() {
   const [benchmarks, setBenchmarks] = useState<BenchmarkItem[]>([]);
   const [loading, setLoading]       = useState(true);
 
-  // directory state
-  const [search, setSearch]         = useState("");
-  const [viewMode, setViewMode]     = useState<"grid" | "table">("table");
+  const [search, setSearch]             = useState("");
+  const [viewMode, setViewMode]         = useState<"grid" | "table">("table");
   const [filterStatus, setFilterStatus] = useState("");
   const [showFilters, setShowFilters]   = useState(false);
-
-  // active domain / task pills to refine search
   const [activeDomain, setActiveDomain] = useState<string | null>(null);
   const [activeTask,   setActiveTask]   = useState<string | null>(null);
 
@@ -189,17 +185,17 @@ export default function BenchmarksPage() {
       list = list.filter(b => getMeta(b.name).status === filterStatus);
     }
     if (activeDomain) {
-      list = list.filter(b => getMeta(b.name).category.toLowerCase() === activeDomain.toLowerCase() || getMeta(b.name).category.toLowerCase().includes(activeDomain.toLowerCase()));
+      list = list.filter(b =>
+        getMeta(b.name).category.toLowerCase().includes(activeDomain.toLowerCase()));
     }
     if (activeTask) {
-      list = list.filter(b => getMeta(b.name).task.toLowerCase() === activeTask.toLowerCase() || getMeta(b.name).task.toLowerCase().includes(activeTask.toLowerCase()));
+      list = list.filter(b =>
+        getMeta(b.name).task.toLowerCase().includes(activeTask.toLowerCase()));
     }
     return list;
   }, [benchmarks, search, filterStatus, activeDomain, activeTask]);
 
-  // Recently added — last 5
-  const recent = useMemo(() => [...benchmarks].slice(-5).reverse(), [benchmarks]);
-  // Trending — sort by ranking count desc, top 6
+  const recent   = useMemo(() => [...benchmarks].slice(-5).reverse(), [benchmarks]);
   const trending = useMemo(() =>
     [...benchmarks].sort((a, b) => (b._count?.rankings ?? 0) - (a._count?.rankings ?? 0)).slice(0, 6),
   [benchmarks]);
@@ -207,118 +203,93 @@ export default function BenchmarksPage() {
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-[#F8F7F2] text-[#111111]">
       <Navbar />
-
       <div className="flex-1 overflow-y-auto overflow-x-hidden hide-scroll">
         <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 pt-6 pb-20
           flex items-start gap-6 xl:gap-8">
 
-          {/* Sidebar */}
           <div className="hidden lg:block w-[240px] shrink-0 sticky top-4">
             <Sidebar />
           </div>
 
-          {/* ─── MAIN COLUMN ─── */}
           <main className="flex-1 min-w-0 space-y-12">
 
-            {/* ══════════════════════════════════════════
-                § HERO (Matching Reference UI exactly, premium styled)
-            ══════════════════════════════════════════ */}
-            <section className="bg-white border border-[#E8E8E2] rounded-[24px] overflow-hidden shadow-card hover:shadow-soft transition-all duration-300">
-              {/* orange top stripe */}
+            {/* ══ § HERO ══ */}
+            <section className="bg-white border border-[#E8E8E2] rounded-[24px] overflow-hidden shadow-card">
               <div className="h-[4px] w-full"
                 style={{ background: "linear-gradient(90deg,#FF5A1F 0%,#FFB347 60%,#FF5A1F 100%)" }} />
-
               <div className="p-6 md:p-10">
-                {/* breadcrumb */}
                 <nav className="flex items-center gap-1.5 text-[12px] text-[#9CA3AF] mb-6">
                   <Link href="/" className="hover:text-[#FF5A1F] transition-colors no-underline font-medium">Home</Link>
                   <span className="text-[#C8C8C2]">/</span>
                   <span className="text-[#555555] font-semibold">Benchmarks</span>
                 </nav>
-
-                {/* two-column layout */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 lg:gap-12 xl:gap-20">
-
-                  {/* LEFT — text content */}
                   <div className="flex-1 min-w-0">
-                    {/* registry tag */}
                     <div className="inline-flex items-center gap-1.5 bg-[#FFF3EE] text-[#FF5A1F]
                       text-[11px] font-black px-3.5 py-1.5 rounded-full mb-5 uppercase tracking-wider border border-[#FFE4D9]">
-                      <Trophy size={11} className="animate-bounce" /> Benchmark Registry
+                      <Trophy size={11} /> Benchmark Registry
                     </div>
-
                     <h1 className="text-[28px] sm:text-[34px] md:text-[40px] font-extrabold
                       text-[#111111] leading-[1.12] mb-4 tracking-tight">
                       Which benchmark<br />should you trust?
                     </h1>
-
                     <p className="text-[14px] text-[#555555] leading-relaxed max-w-xl mb-8">
                       Tasks answer what problem you are solving. Benchmarks answer whether the
                       evidence is still useful. This page separates active evaluations from
                       saturated leaderboards so old scores do not masquerade as current capability.
                     </p>
-
                     <div className="flex items-center gap-4 flex-wrap">
                       <Link href="/tasks"
-                        className="ds-button no-underline inline-flex items-center gap-2
-                          text-[13px] py-2.5 px-6 shadow-soft hover:shadow-card hover:-translate-y-0.5 transition-all">
+                        className="ds-button no-underline inline-flex items-center gap-2 text-[13px] py-2.5 px-6">
                         Browse tasks <ArrowUpRight size={14} />
                       </Link>
-                      <button className="text-[13px] font-bold text-[#111111]
-                        hover:text-[#FF5A1F] transition-colors bg-transparent border-none
-                        cursor-pointer px-2 py-2.5 flex items-center gap-1 group">
-                        Submit result <span className="group-hover:translate-x-0.5 transition-transform">→</span>
+                      <button className="text-[13px] font-bold text-[#111111] hover:text-[#FF5A1F]
+                        transition-colors bg-transparent border-none cursor-pointer px-2 py-2.5">
+                        Submit result
                       </button>
                       <button
                         onClick={() =>
                           document.getElementById("directory")?.scrollIntoView({ behavior: "smooth" })}
-                        className="text-[13px] font-bold text-[#111111]
-                          hover:text-[#FF5A1F] transition-colors bg-transparent border-none
-                          cursor-pointer px-2 py-2.5 flex items-center gap-1 group">
-                        Benchmark lineages <span className="group-hover:translate-y-0.5 transition-transform">↓</span>
+                        className="text-[13px] font-bold text-[#111111] hover:text-[#FF5A1F]
+                          transition-colors bg-transparent border-none cursor-pointer px-2 py-2.5">
+                        Benchmark lineages ↓
                       </button>
                     </div>
                   </div>
-
-                  {/* RIGHT — stat pills (beautiful rounded cards) */}
                   <div className="grid grid-cols-2 lg:flex lg:flex-col gap-3.5 shrink-0 w-full lg:w-auto">
                     {[
-                      { icon: <BarChart2 size={18} />,   val: loading ? "—" : String(benchmarks.length),                                                            label: "BENCHMARKS"    },
-                      { icon: <Database size={18} />,    val: loading ? "—" : String(benchmarks.filter(b => (b._count?.rankings ?? 0) > 0).length),                label: "WITH RESULTS"  },
-                      { icon: <Zap size={18} />,         val: loading ? "—" : String(benchmarks.reduce((s, b) => s + (b._count?.rankings ?? 0), 0)),               label: "RESULT ROWS"   },
+                      { icon: <BarChart2 size={18} />,   val: loading ? "—" : String(benchmarks.length),                                                                 label: "BENCHMARKS"    },
+                      { icon: <Database size={18} />,    val: loading ? "—" : String(benchmarks.filter(b => (b._count?.rankings ?? 0) > 0).length),                     label: "WITH RESULTS"  },
+                      { icon: <Zap size={18} />,         val: loading ? "—" : String(benchmarks.reduce((s, b) => s + (b._count?.rankings ?? 0), 0)),                    label: "RESULT ROWS"   },
                       { icon: <CheckSquare size={18} />, val: loading ? "—" : String(Math.round(benchmarks.reduce((s, b) => s + (b._count?.rankings ?? 0), 0) * 0.48)), label: "VERIFIED ROWS" },
                     ].map(s => (
                       <div key={s.label}
                         className="flex items-center gap-4 bg-[#F8F7F2] border border-[#E8E8E2] rounded-2xl
-                          px-5 py-4 min-w-[140px] md:min-w-[180px] hover:border-[#FF5A1F]/30 hover:bg-[#FFF8F5]/30 transition-all duration-200">
-                        <span className="text-[#FF5A1F] bg-white border border-[#FFE4D9] p-2 rounded-xl shrink-0 shadow-sm">{s.icon}</span>
+                          px-5 py-4 min-w-[140px] md:min-w-[180px] hover:border-[#FF5A1F]/30 transition-all duration-200">
+                        <span className="text-[#FF5A1F] bg-white border border-[#FFE4D9] p-2 rounded-xl shrink-0 shadow-sm">
+                          {s.icon}
+                        </span>
                         <div>
-                          <p className={`text-[24px] font-extrabold leading-none text-[#111111] tracking-tight
-                            ${loading ? "opacity-30" : ""}`}>
+                          <p className={`text-[24px] font-extrabold leading-none text-[#111111] tracking-tight ${loading ? "opacity-30" : ""}`}>
                             {s.val}
                           </p>
-                          <p className="text-[9px] font-black text-[#9CA3AF] uppercase
-                            tracking-widest mt-1">
+                          <p className="text-[9px] font-black text-[#9CA3AF] uppercase tracking-widest mt-1">
                             {s.label}
                           </p>
                         </div>
                       </div>
                     ))}
                   </div>
-
                 </div>
               </div>
             </section>
 
-            {/* ══════════════════════════════════════════
-                § BROWSE BY DOMAIN (Responsive visual list of modern pills)
-            ══════════════════════════════════════════ */}
+            {/* ══ § BROWSE BY DOMAIN ══ */}
             <section className="bg-white border border-[#E8E8E2] rounded-[20px] p-6 shadow-card">
               <SectionHeading label="Browse by Domain" />
               <div className="flex flex-wrap gap-2.5">
                 {DOMAINS.map(d => (
-                  <button
-                    key={d}
+                  <button key={d}
                     onClick={() => setActiveDomain(activeDomain === d ? null : d)}
                     className={`px-4 py-2 text-[12px] font-bold rounded-full border transition-all duration-150 ${
                       activeDomain === d
@@ -331,15 +302,12 @@ export default function BenchmarksPage() {
               </div>
             </section>
 
-            {/* ══════════════════════════════════════════
-                § BROWSE BY TASK
-            ══════════════════════════════════════════ */}
+            {/* ══ § BROWSE BY TASK ══ */}
             <section className="bg-white border border-[#E8E8E2] rounded-[20px] p-6 shadow-card">
               <SectionHeading label="Browse by Task" />
               <div className="flex flex-wrap gap-2.5">
                 {TASKS.map(t => (
-                  <button
-                    key={t}
+                  <button key={t}
                     onClick={() => setActiveTask(activeTask === t ? null : t)}
                     className={`px-4 py-2 text-[12px] font-bold rounded-full border transition-all duration-150 ${
                       activeTask === t
@@ -352,22 +320,17 @@ export default function BenchmarksPage() {
               </div>
             </section>
 
-            {/* ══════════════════════════════════════════
-                § BENCHMARK COLLECTIONS (Clean horizontal list cards)
-            ══════════════════════════════════════════ */}
+            {/* ══ § BENCHMARK COLLECTIONS ══ */}
             <section className="bg-white border border-[#E8E8E2] rounded-[20px] p-6 shadow-card">
               <SectionHeading label="Benchmark Collections" />
               <div className="flex flex-wrap gap-2.5">
                 {COLLECTIONS.map(c => (
-                  <Link
-                    key={c.slug}
-                    href={`/benchmarks?collection=${c.slug}`}
+                  <Link key={c.slug} href={`/benchmarks?collection=${c.slug}`}
                     className="no-underline group">
                     <div className="bg-[#FAFAF8] border border-[#E8E8E2] rounded-xl px-4 py-3 flex items-center gap-3
-                      hover:border-[#FF5A1F] hover:bg-[#FFF8F5]/30 hover:shadow-card hover:-translate-y-0.5 transition-all duration-200">
+                      hover:border-[#FF5A1F] hover:bg-[#FFF8F5]/30 hover:-translate-y-0.5 transition-all duration-200">
                       <FolderOpen size={14} className="text-[#FF5A1F] group-hover:scale-110 transition-transform" />
-                      <span className="text-[13px] font-bold text-[#111111] group-hover:text-[#FF5A1F]
-                        transition-colors leading-none">
+                      <span className="text-[13px] font-bold text-[#111111] group-hover:text-[#FF5A1F] transition-colors leading-none">
                         {c.label}
                       </span>
                       <span className="text-[10px] font-mono font-bold text-white bg-[#9CA3AF] px-1.5 py-0.5 rounded leading-none">
@@ -379,24 +342,19 @@ export default function BenchmarksPage() {
               </div>
             </section>
 
-            {/* ══════════════════════════════════════════
-                § POPULAR BENCHMARKS
-            ══════════════════════════════════════════ */}
+            {/* ══ § POPULAR BENCHMARKS ══ */}
             <section className="bg-white border border-[#E8E8E2] rounded-[20px] p-6 shadow-card">
               <SectionHeading label="Popular Benchmarks" />
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                 {POPULAR.map((p, i) => (
-                  <Link
-                    key={p.slug}
-                    href={`/benchmarks/${p.slug}`}
+                  <Link key={p.slug} href={`/benchmarks/${p.slug}`}
                     className="no-underline group">
                     <div className="flex items-center gap-3 bg-[#FAFAF8] border border-[#E8E8E2] rounded-xl px-4 py-3
-                      hover:border-[#FF5A1F] hover:bg-[#FFF8F5]/40 hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200">
+                      hover:border-[#FF5A1F] hover:bg-[#FFF8F5]/40 hover:-translate-y-0.5 transition-all duration-200">
                       <span className="text-[11px] font-mono font-bold text-[#C8C8C2] w-5 shrink-0 tabular-nums">
                         {String(i + 1).padStart(2, "0")}
                       </span>
-                      <span className="text-[13px] font-bold text-[#111111]
-                        group-hover:text-[#FF5A1F] transition-colors truncate">
+                      <span className="text-[13px] font-bold text-[#111111] group-hover:text-[#FF5A1F] transition-colors truncate">
                         {p.name}
                       </span>
                       <ArrowUpRight size={13}
@@ -407,12 +365,8 @@ export default function BenchmarksPage() {
               </div>
             </section>
 
-            {/* ══════════════════════════════════════════
-                § RECENTLY ADDED + TRENDING (Sleek side-by-side dashboard cards)
-            ══════════════════════════════════════════ */}
+            {/* ══ § RECENTLY ADDED + TRENDING ══ */}
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-              {/* Recently Added */}
               <div className="bg-white border border-[#E8E8E2] rounded-[20px] p-6 shadow-card">
                 <div className="flex items-center justify-between mb-4 border-b border-[#F0EFEA] pb-3">
                   <div className="flex items-center gap-2">
@@ -433,25 +387,22 @@ export default function BenchmarksPage() {
                         className="no-underline flex items-center justify-between px-4 py-3 bg-[#FAFAF8] border border-[#F0EFEA] rounded-xl
                           hover:bg-[#FFF8F5]/30 hover:border-[#FF5A1F]/30 group transition-all duration-200">
                         <div className="min-w-0 pr-4">
-                          <p className="text-[13px] font-bold text-[#111111]
-                            group-hover:text-[#FF5A1F] transition-colors truncate">
+                          <p className="text-[13px] font-bold text-[#111111] group-hover:text-[#FF5A1F] transition-colors truncate">
                             {b.name}
                           </p>
                           <p className="text-[10px] font-medium text-[#9CA3AF] mt-0.5">{meta.category}</p>
                         </div>
-                        <ArrowUpRight size={13}
-                          className="text-[#C8C8C2] group-hover:text-[#FF5A1F] shrink-0 transition-colors" />
+                        <ArrowUpRight size={13} className="text-[#C8C8C2] group-hover:text-[#FF5A1F] shrink-0 transition-colors" />
                       </Link>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Trending Benchmarks */}
               <div className="bg-white border border-[#E8E8E2] rounded-[20px] p-6 shadow-card">
                 <div className="flex items-center justify-between mb-4 border-b border-[#F0EFEA] pb-3">
                   <div className="flex items-center gap-2">
-                    <Flame size={16} className="text-[#FF5A1F] animate-pulse" />
+                    <Flame size={16} className="text-[#FF5A1F]" />
                     <h2 className="text-[15px] font-black text-[#111111] uppercase tracking-wider">Trending Benchmarks</h2>
                   </div>
                   <span className="text-[11px] font-semibold text-[#9CA3AF]">Most active</span>
@@ -468,12 +419,9 @@ export default function BenchmarksPage() {
                         className="no-underline flex items-center justify-between px-4 py-3 bg-[#FAFAF8] border border-[#F0EFEA] rounded-xl
                           hover:bg-[#FFF8F5]/30 hover:border-[#FF5A1F]/30 group transition-all duration-200">
                         <div className="flex items-center gap-3 min-w-0 pr-4">
-                          <span className="text-[11px] font-mono font-bold text-[#C8C8C2] w-4 shrink-0 tabular-nums">
-                            {i + 1}
-                          </span>
+                          <span className="text-[11px] font-mono font-bold text-[#C8C8C2] w-4 shrink-0 tabular-nums">{i + 1}</span>
                           <div className="min-w-0">
-                            <p className="text-[13px] font-bold text-[#111111]
-                              group-hover:text-[#FF5A1F] transition-colors truncate">
+                            <p className="text-[13px] font-bold text-[#111111] group-hover:text-[#FF5A1F] transition-colors truncate">
                               {b.name}
                             </p>
                             <p className="text-[10px] font-medium text-[#9CA3AF] mt-0.5">{meta.category}</p>
@@ -492,16 +440,11 @@ export default function BenchmarksPage() {
               </div>
             </section>
 
-            {/* ══════════════════════════════════════════
-                § BENCHMARK DIRECTORY
-            ══════════════════════════════════════════ */}
+            {/* ══ § BENCHMARK DIRECTORY ══ */}
             <section id="directory" className="bg-white border border-[#E8E8E2] rounded-[24px] p-6 shadow-card space-y-6">
-              {/* toolbar */}
               <div className="flex items-center justify-between gap-4 flex-wrap border-b border-[#F0EFEA] pb-5">
                 <div>
-                  <h2 className="text-[18px] font-black text-[#111111] tracking-tight">
-                    Benchmark Directory
-                  </h2>
+                  <h2 className="text-[18px] font-black text-[#111111] tracking-tight">Benchmark Directory</h2>
                   {!loading && (
                     <p className="text-[12px] text-[#9CA3AF] mt-0.5">
                       Showing <span className="font-semibold text-[#555555]">{filtered.length}</span>
@@ -510,22 +453,18 @@ export default function BenchmarksPage() {
                     </p>
                   )}
                 </div>
-
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  {/* filter toggle */}
                   <button
                     onClick={() => setShowFilters(!showFilters)}
-                    className={`flex items-center gap-2 border px-4 py-2 rounded-full text-[12px] font-bold
-                      transition-all ${showFilters
-                        ? "bg-[#111111] text-white border-[#111111] shadow-sm"
+                    className={`flex items-center gap-2 border px-4 py-2 rounded-full text-[12px] font-bold transition-all ${
+                      showFilters
+                        ? "bg-[#111111] text-white border-[#111111]"
                         : "bg-white text-[#555555] border-[#E2E1DC] hover:border-[#111111] hover:text-[#111111]"}`}>
                     <SlidersHorizontal size={13} /> Filters
                     {(filterStatus || activeDomain || activeTask) && (
                       <span className="w-2 h-2 rounded-full bg-[#FF5A1F] ml-0.5" />
                     )}
                   </button>
-
-                  {/* search */}
                   <div className="relative">
                     <Search size={13} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
                     <input
@@ -536,56 +475,39 @@ export default function BenchmarksPage() {
                       className="ds-input pl-10 pr-8 h-9 w-[220px] text-[12px]"
                     />
                     {search && (
-                      <button
-                        onClick={() => setSearch("")}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]
-                          hover:text-[#555555] transition-colors">
+                      <button onClick={() => setSearch("")}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#555555] transition-colors">
                         <X size={13} />
                       </button>
                     )}
                   </div>
-
-                  {/* view toggle */}
                   <div className="flex items-center bg-[#F2F1EC] rounded-xl p-0.5 border border-[#E2E1DC]">
                     <button onClick={() => setViewMode("table")}
-                      className={`p-2 rounded-lg transition-colors ${
-                        viewMode === "table"
-                          ? "bg-white text-[#111] shadow-sm"
-                          : "text-[#9CA3AF] hover:text-[#111111]"
-                      }`}>
+                      className={`p-2 rounded-lg transition-colors ${viewMode === "table" ? "bg-white text-[#111] shadow-sm" : "text-[#9CA3AF] hover:text-[#111111]"}`}>
                       <List size={14} />
                     </button>
                     <button onClick={() => setViewMode("grid")}
-                      className={`p-2 rounded-lg transition-colors ${
-                        viewMode === "grid"
-                          ? "bg-white text-[#111] shadow-sm"
-                          : "text-[#9CA3AF] hover:text-[#111111]"
-                      }`}>
+                      className={`p-2 rounded-lg transition-colors ${viewMode === "grid" ? "bg-white text-[#111] shadow-sm" : "text-[#9CA3AF] hover:text-[#111111]"}`}>
                       <Grid size={14} />
                     </button>
                   </div>
                 </div>
               </div>
 
-              {/* filter bar */}
-              {(showFilters || filterStatus || activeDomain || activeTask) && (
-                <div className="flex flex-col gap-3.5 p-4 bg-[#FAFAF8] border border-[#E2E1DC] rounded-2xl animate-fade-in">
+              {showFilters && (
+                <div className="flex flex-col gap-3.5 p-4 bg-[#FAFAF8] border border-[#E2E1DC] rounded-2xl">
                   <div className="flex items-center justify-between border-b border-[#EBEBE5] pb-2">
-                    <span className="text-[11px] font-black text-[#9CA3AF] uppercase tracking-wider">
-                      Active Filters
-                    </span>
+                    <span className="text-[11px] font-black text-[#9CA3AF] uppercase tracking-wider">Active Filters</span>
                     {(filterStatus || activeDomain || activeTask) && (
                       <button
                         onClick={() => { setFilterStatus(""); setActiveDomain(null); setActiveTask(null); }}
                         className="flex items-center gap-1 text-[11px] text-[#FF5A1F] font-bold hover:text-[#E04E1A] transition-colors">
-                        <X size={12} /> Clear all filters
+                        <X size={12} /> Clear all
                       </button>
                     )}
                   </div>
-
-                  {/* Status filter selection */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] text-[#777777] font-bold uppercase tracking-wider w-16">Status:</span>
+                    <span className="text-[11px] text-[#777777] font-bold uppercase tracking-wider w-14">Status:</span>
                     {["Active","Saturating","Saturated","Superseded","Unmapped"].map(s => (
                       <button key={s}
                         onClick={() => setFilterStatus(filterStatus === s ? "" : s)}
@@ -598,11 +520,9 @@ export default function BenchmarksPage() {
                       </button>
                     ))}
                   </div>
-
-                  {/* Active pills state indicator */}
                   {(activeDomain || activeTask) && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] text-[#777777] font-bold uppercase tracking-wider w-16">Chips:</span>
+                      <span className="text-[11px] text-[#777777] font-bold uppercase tracking-wider w-14">Active:</span>
                       {activeDomain && (
                         <span className="inline-flex items-center gap-1 bg-[#111111] text-white text-[11px] font-bold px-2.5 py-1 rounded">
                           Domain: {activeDomain}
@@ -620,25 +540,23 @@ export default function BenchmarksPage() {
                 </div>
               )}
 
-              {/* ── TABLE VIEW ── */}
               {viewMode === "table" && (
                 <div className="border border-[#E8E8E2] rounded-2xl overflow-hidden bg-white shadow-sm overflow-x-auto">
                   <table className="w-full text-left border-collapse min-w-[800px]">
                     <thead>
                       <tr className="bg-[#FAFAF8] border-b border-[#E8E8E2]">
                         {[
-                          { label: "Benchmark",  cls: "pl-5" },
-                          { label: "Task",       cls: "" },
-                          { label: "Category",   cls: "" },
-                          { label: "Metric",     cls: "" },
-                          { label: "Status",     cls: "" },
-                          { label: "Year",       cls: "text-center" },
-                          { label: "Results",    cls: "text-center" },
-                          { label: "Models",     cls: "pr-5 text-center" },
+                          { label: "Benchmark", cls: "pl-5" },
+                          { label: "Task",      cls: "" },
+                          { label: "Category",  cls: "" },
+                          { label: "Metric",    cls: "" },
+                          { label: "Status",    cls: "" },
+                          { label: "Year",      cls: "text-center" },
+                          { label: "Results",   cls: "text-center" },
+                          { label: "Models",    cls: "pr-5 text-center" },
                         ].map(h => (
                           <th key={h.label}
-                            className={`py-3 px-4 text-[10px] font-black uppercase tracking-wider
-                              text-[#9CA3AF] ${h.cls}`}>
+                            className={`py-3 px-4 text-[10px] font-black uppercase tracking-wider text-[#9CA3AF] ${h.cls}`}>
                             {h.label}
                           </th>
                         ))}
@@ -658,7 +576,7 @@ export default function BenchmarksPage() {
                       ) : filtered.length === 0 ? (
                         <tr>
                           <td colSpan={8} className="py-16 text-center text-[#9CA3AF] text-[13px] font-medium">
-                            No benchmarks found. Try adjusting your search/filter settings.
+                            No benchmarks found.
                           </td>
                         </tr>
                       ) : (
@@ -669,7 +587,6 @@ export default function BenchmarksPage() {
                 </div>
               )}
 
-              {/* ── GRID VIEW ── */}
               {viewMode === "grid" && (
                 <>
                   {loading ? (
@@ -684,7 +601,7 @@ export default function BenchmarksPage() {
                     </div>
                   ) : filtered.length === 0 ? (
                     <div className="py-20 text-center text-[#9CA3AF] text-[13px] font-medium">
-                      No benchmarks found. Try adjusting your search/filter settings.
+                      No benchmarks found.
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -698,8 +615,7 @@ export default function BenchmarksPage() {
                               hover:border-[#FF5A1F] hover:shadow-card hover:-translate-y-0.5 transition-all duration-200">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-[13px] font-bold text-[#111111]
-                                    group-hover:text-[#FF5A1F] transition-colors leading-snug line-clamp-2">
+                                  <p className="text-[13px] font-bold text-[#111111] group-hover:text-[#FF5A1F] transition-colors leading-snug line-clamp-2">
                                     {b.name}
                                   </p>
                                   <p className="text-[10px] font-mono text-[#9CA3AF] mt-1">{meta.category}</p>
@@ -709,12 +625,13 @@ export default function BenchmarksPage() {
                               </div>
                               <div className="flex flex-col gap-1 text-[12px] font-medium text-[#555555]">
                                 <span>{meta.task}</span>
-                                <span className="text-[10px] font-mono text-[#9CA3AF] bg-[#F8F7F2] py-0.5 px-1.5 rounded w-fit">{meta.metric}</span>
+                                <span className="text-[10px] font-mono text-[#9CA3AF] bg-[#F8F7F2] py-0.5 px-1.5 rounded w-fit">
+                                  {meta.metric}
+                                </span>
                               </div>
                               <div className="mt-auto flex items-center justify-between pt-3 border-t border-[#F0EFEA]">
                                 <span className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
-                                  <span className="w-1.5 h-1.5 rounded-full shrink-0"
-                                    style={{ background: cfg.color }} />
+                                  <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: cfg.color }} />
                                   {meta.status}
                                 </span>
                                 <span className="text-[12px] font-black text-[#FF5A1F] font-mono tabular-nums">
@@ -731,13 +648,10 @@ export default function BenchmarksPage() {
               )}
             </section>
 
-            {/* ══════════════════════════════════════════
-                § FOOTER CTA (Premium matching full bleed card layout)
-            ══════════════════════════════════════════ */}
-            <section className="bg-white border border-[#E8E8E2] rounded-[24px] p-8 md:p-12 text-center shadow-card hover:shadow-soft transition-all duration-300 relative overflow-hidden">
+            {/* ══ § FOOTER CTA ══ */}
+            <section className="bg-white border border-[#E8E8E2] rounded-[24px] p-8 md:p-12 text-center shadow-card relative overflow-hidden">
               <div className="absolute -top-12 -right-12 w-32 h-32 bg-[#FFF3EE] rounded-full blur-2xl pointer-events-none" />
               <div className="absolute -bottom-12 -left-12 w-32 h-32 bg-[#FFF3EE] rounded-full blur-2xl pointer-events-none" />
-
               <div className="relative z-10 max-w-xl mx-auto space-y-4">
                 <h3 className="text-[20px] md:text-[24px] font-extrabold text-[#111111] tracking-tight">
                   Missing a benchmark?
@@ -746,7 +660,7 @@ export default function BenchmarksPage() {
                   Submit a benchmark or contribute evaluation results to help keep Frontier Atlas up to date.
                 </p>
                 <div className="pt-2">
-                  <button className="ds-button inline-flex items-center gap-2 text-[13px] py-2.5 px-8 shadow-soft hover:shadow-card hover:-translate-y-0.5 transition-all">
+                  <button className="ds-button inline-flex items-center gap-2 text-[13px] py-2.5 px-8">
                     Submit Benchmark <ArrowUpRight size={14} />
                   </button>
                 </div>
