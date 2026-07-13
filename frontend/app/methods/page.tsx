@@ -372,8 +372,39 @@ const staticTaxonomy = [
   }
 ];
 
-export default function MethodsPage() {
-  const taxonomy = staticTaxonomy;
+import { fetchApi } from "@/lib/api";
+
+async function getPaperCounts() {
+  try {
+    const json = await fetchApi<any>("/api/v1/methods/taxonomy", { cache: "no-store" });
+    const counts: Record<string, number> = {};
+    if (json.data) {
+      json.data.forEach((cat: any) => {
+        if (cat.methods) {
+          cat.methods.forEach((m: any) => {
+            counts[m.slug || m.id] = m.paperCount || 0;
+          });
+        }
+      });
+    }
+    return counts;
+  } catch (error) {
+    console.error("Failed to fetch paper counts:", error);
+    return {};
+  }
+}
+
+export default async function MethodsPage() {
+  const counts = await getPaperCounts();
+  
+  // Merge live paper counts into our hardcoded UI structure
+  const taxonomy = staticTaxonomy.map(cat => ({
+    ...cat,
+    methods: cat.methods.map(m => ({
+      ...m,
+      paperCount: counts[m.slug || m.id] || 0
+    }))
+  }));
 
   return (
     <div className={`${atlasUiFont.className} min-h-screen bg-[#F8F7F2] text-[#111111] tracking-normal`}>

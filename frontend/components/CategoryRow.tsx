@@ -107,10 +107,7 @@ function PrismaticHoverCard({ method, colors }: { method: any, colors: any }) {
 
   const MethodIcon = getMethodIcon(method.name);
 
-  // TODO: REMOVE THIS LATER - DUMMY DATA INJECTION FOR UI TESTING
-  const displayPaperCount = (method.paperCount && method.paperCount > 0)
-    ? method.paperCount
-    : (method.name.length * 423) % 15000 + 42;
+  const displayPaperCount = method.paperCount || 0;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
     // Only track mouse position on desktop to save mobile CPU
@@ -212,13 +209,8 @@ function PrismaticHoverCard({ method, colors }: { method: any, colors: any }) {
 }
 
 export function CategoryRow({ category, index = 0 }: { category: MethodCategory, index?: number }) {
-  // TODO: REMOVE THIS LATER - DUMMY DATA INJECTION FOR UI TESTING
-  const totalPapers = category.methods.reduce((sum, method) => {
-    const count = (method.paperCount && method.paperCount > 0) 
-      ? method.paperCount 
-      : (method.name.length * 423) % 15000 + 42;
-    return sum + count;
-  }, 0);
+  const totalPapers = category.methods.reduce((sum, method) => sum + (method.paperCount || 0), 0);
+
   const colors = getCategoryColors(category.id);
   const CategoryIcon = category.iconName ? (LucideIcons as any)[category.iconName] : LucideIcons.Hash;
 
