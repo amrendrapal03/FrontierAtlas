@@ -130,36 +130,36 @@ function PrismaticHoverCard({ method, colors }: { method: any, colors: any }) {
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className="group relative flex flex-col justify-between h-[120px] p-4 rounded-[12px] overflow-hidden transition-all duration-300 hover:-translate-y-1 active:scale-95 bg-transparent border-transparent"
+      className="group relative flex flex-col justify-between h-[120px] p-4 rounded-[12px] overflow-hidden transition-all duration-300 md:duration-500 hover:-translate-y-1 active:scale-95 bg-white md:bg-transparent border border-[#E8E8E3] md:border-transparent"
       style={{
         boxShadow: isHovered 
           ? "0 16px 32px -12px rgba(0,0,0,0.15), 0 0 0 1px rgba(255,255,255,1)"
-          : "0 6px 16px -8px rgba(0,0,0,0.05), 0 0 0 1px rgba(255,255,255,0.4)", 
+          : "0 6px 16px -8px rgba(0,0,0,0.05)", 
       }}
     >
-      {/* 1. Base Aurora Gradient Mesh (Optimized for both) */}
-      <div className="absolute inset-0 z-0 bg-[#F4F4F4]">
+      {/* 1. Base Aurora Gradient Mesh (DESKTOP ONLY - Too heavy for mobile blur) */}
+      <div className="absolute inset-0 z-0 bg-[#F4F4F4] hidden md:block">
         <div 
-          className="absolute top-[20%] left-[20%] w-[150%] h-[150%] opacity-30 md:opacity-40 mix-blend-multiply group-hover:animate-slow-spin-mesh transition-opacity duration-700 group-hover:opacity-100"
+          className="absolute top-[20%] left-[20%] w-[150%] h-[150%] opacity-40 mix-blend-multiply group-hover:animate-slow-spin-mesh transition-opacity duration-700 group-hover:opacity-100"
           style={{
             background: `conic-gradient(from 0deg, ${colors.accent}10, transparent, ${colors.accent}30, transparent, ${colors.accent}10)`,
             transformOrigin: "center center"
           }}
         />
         <div 
-          className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full blur-[20px] md:blur-[32px] opacity-20 md:opacity-30 transition-all duration-700 group-hover:opacity-80 group-hover:scale-150 group-hover:-translate-x-4"
+          className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full blur-[32px] opacity-30 transition-all duration-700 group-hover:opacity-80 group-hover:scale-150 group-hover:-translate-x-4"
           style={{ background: colors.accent }}
         />
         <div 
-          className="absolute -top-10 -left-10 w-32 h-32 rounded-full blur-[16px] md:blur-[24px] opacity-15 md:opacity-20 transition-all duration-700 group-hover:opacity-60 group-hover:scale-125"
+          className="absolute -top-10 -left-10 w-32 h-32 rounded-full blur-[24px] opacity-20 transition-all duration-700 group-hover:opacity-60 group-hover:scale-125"
           style={{ background: "#4A90E2" }}
         />
       </div>
 
-      {/* 2. Frosted Glass Layer (Performance mapped by device) */}
-      <div className="absolute inset-0 z-10 backdrop-blur-md md:backdrop-blur-2xl bg-white/80 md:bg-white/70 transition-colors duration-500 group-hover:bg-white/50" />
+      {/* 2. Heavy Frosted Glass Layer (DESKTOP ONLY) */}
+      <div className="absolute inset-0 z-10 hidden md:block backdrop-blur-2xl bg-white/70 transition-colors duration-500 group-hover:bg-white/50" />
 
-      {/* 3. Mouse Spotlight Glare (DESKTOP ONLY - Needs mouse tracking) */}
+      {/* 3. Mouse Spotlight Glare (DESKTOP ONLY) */}
       <div 
         className="absolute inset-0 z-20 pointer-events-none mix-blend-overlay transition-opacity duration-300 hidden md:block"
         style={{
@@ -168,34 +168,34 @@ function PrismaticHoverCard({ method, colors }: { method: any, colors: any }) {
         }}
       />
       
-      {/* 4. Internal Glass Border Highlight */}
-      <div className="absolute inset-0 z-30 pointer-events-none rounded-[12px] shadow-[inset_0_1px_1px_rgba(255,255,255,1),inset_0_0_0_1px_rgba(255,255,255,0.3)]" />
+      {/* 4. Internal Glass Border Highlight (DESKTOP ONLY) */}
+      <div className="absolute inset-0 z-30 pointer-events-none rounded-[12px] shadow-[inset_0_1px_1px_rgba(255,255,255,1),inset_0_0_0_1px_rgba(255,255,255,0.3)] hidden md:block" />
 
-      {/* GENERATIVE BLUEPRINT SVG */}
-      <div className="absolute inset-x-0 top-9 bottom-7 z-30 flex items-center justify-center pointer-events-none overflow-hidden opacity-40 md:opacity-100 mix-blend-multiply md:mix-blend-multiply">
+      {/* GENERATIVE BLUEPRINT SVG (ALL DEVICES - Very cheap and looks animated) */}
+      <div className="absolute inset-x-0 top-9 bottom-7 z-30 flex items-center justify-center pointer-events-none overflow-hidden opacity-30 md:opacity-100 mix-blend-multiply">
         <GenerativeBlueprint seed={method.name} color={colors.accent} />
       </div>
 
       {/* 5. The Content */}
       <div className="relative z-40 flex justify-between items-start mb-3">
         <div className="flex items-start gap-2.5 pr-4">
-          <div className="mt-0.5 w-6 h-6 rounded-md bg-white/60 shadow-[0_2px_4px_rgba(0,0,0,0.02),inset_0_1px_2px_rgba(255,255,255,1)] flex items-center justify-center shrink-0 border border-white group-hover:bg-white transition-colors duration-300">
+          <div className="mt-0.5 w-6 h-6 rounded-md bg-[#F4F4F4] md:bg-white/60 shadow-sm md:shadow-[0_2px_4px_rgba(0,0,0,0.02),inset_0_1px_2px_rgba(255,255,255,1)] flex items-center justify-center shrink-0 border border-[#E8E8E3] md:border-white md:group-hover:bg-white transition-colors duration-300">
             <MethodIcon className="w-3.5 h-3.5 text-[#111]" strokeWidth={2.5} />
           </div>
-          <h3 className="text-[16px] font-extrabold tracking-tight text-[#111111] leading-tight drop-shadow-sm">
+          <h3 className="text-[16px] font-extrabold tracking-tight text-[#111111] leading-tight drop-shadow-none md:drop-shadow-sm">
             {method.name}
           </h3>
         </div>
         
         {/* Glossy Button */}
-        <div className="w-8 h-8 rounded-[8px] bg-white/60 backdrop-blur-md flex items-center justify-center shrink-0 border border-white shadow-[0_4px_12px_rgba(0,0,0,0.05),inset_0_2px_4px_rgba(255,255,255,1)] transition-all duration-500 group-hover:bg-[#111] group-hover:border-[#111] group-hover:scale-110 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:shadow-[0_8px_20px_rgba(0,0,0,0.2)]">
-          <ArrowUpRight className="w-4 h-4 text-[#888] group-hover:text-white transition-colors duration-300" strokeWidth={2.5} />
+        <div className="w-8 h-8 rounded-[8px] bg-[#F4F4F4] md:bg-white/60 md:backdrop-blur-md flex items-center justify-center shrink-0 border border-[#E8E8E3] md:border-white shadow-sm md:shadow-[0_4px_12px_rgba(0,0,0,0.05),inset_0_2px_4px_rgba(255,255,255,1)] transition-all duration-500 md:group-hover:bg-[#111] md:group-hover:border-[#111] md:group-hover:scale-110 md:group-hover:-translate-y-1 md:group-hover:translate-x-1 md:group-hover:shadow-[0_8px_20px_rgba(0,0,0,0.2)]">
+          <ArrowUpRight className="w-4 h-4 text-[#888] md:group-hover:text-white transition-colors duration-300" strokeWidth={2.5} />
         </div>
       </div>
 
       <div className="relative z-40 flex items-center justify-between mt-auto">
         {(displayPaperCount > 0) ? (
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] bg-white/60 backdrop-blur-md border border-white shadow-[0_2px_8px_rgba(0,0,0,0.03),inset_0_1px_2px_rgba(255,255,255,1)] text-[10px] font-extrabold tracking-widest uppercase text-[#555] transition-all duration-300 group-hover:bg-white">
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] bg-[#F4F4F4] md:bg-white/60 md:backdrop-blur-md border border-[#E8E8E3] md:border-white shadow-sm md:shadow-[0_2px_8px_rgba(0,0,0,0.03),inset_0_1px_2px_rgba(255,255,255,1)] text-[10px] font-extrabold tracking-widest uppercase text-[#555] transition-all duration-300 md:group-hover:bg-white">
             <span className="font-mono text-[11px] text-[#111] leading-none pt-px">{displayPaperCount.toLocaleString()}</span>
             <span className="leading-none pt-px">PAPERS</span>
           </div>
@@ -204,7 +204,7 @@ function PrismaticHoverCard({ method, colors }: { method: any, colors: any }) {
         )}
         
         {method.year && (
-          <span className="font-mono text-[12px] font-bold text-[#888] drop-shadow-sm group-hover:text-[#555] transition-colors">{method.year}</span>
+          <span className="font-mono text-[12px] font-bold text-[#888] drop-shadow-none md:drop-shadow-sm md:group-hover:text-[#555] transition-colors">{method.year}</span>
         )}
       </div>
     </Link>
