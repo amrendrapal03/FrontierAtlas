@@ -1,0 +1,162 @@
+{
+  "nodes": [
+    {
+      "id": "frontend_index_html_card",
+      "label": "card",
+      "file_type": "code",
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_index_html_core",
+      "label": "core",
+      "file_type": "code",
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_index_html_perception",
+      "label": "perception",
+      "file_type": "code",
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_index_html_content",
+      "label": "content",
+      "file_type": "code",
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_index_html_language",
+      "label": "language",
+      "file_type": "code",
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_index_html_audio",
+      "label": "audio",
+      "file_type": "code",
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_index_html_frontier_atlas",
+      "label": "Frontier Atlas UI",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "frontend_index_html_core",
+      "target": "frontend_index_html_card",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_index_html_perception",
+      "target": "frontend_index_html_card",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_index_html_content",
+      "target": "frontend_index_html_card",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_index_html_language",
+      "target": "frontend_index_html_card",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_index_html_audio",
+      "target": "frontend_index_html_card",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_index_html_core",
+      "target": "frontend_index_html_frontier_atlas",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html",
+      "source_location": null,
+      "weight": 1.0
+    }
+  ],
+  "hyperedges": [
+    {
+      "id": "frontend_index_html_domain_categories",
+      "label": "Research Domain Categories",
+      "nodes": [
+        "frontend_index_html_core",
+        "frontend_index_html_perception",
+        "frontend_index_html_content",
+        "frontend_index_html_language",
+        "frontend_index_html_audio"
+      ],
+      "relation": "form",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "C:\\Users\\abhay\\Desktop\\testandwork\\FrontierAtlas\\frontend\\index.html"
+    }
+  ],
+  "input_tokens": 0,
+  "output_tokens": 0
+}
