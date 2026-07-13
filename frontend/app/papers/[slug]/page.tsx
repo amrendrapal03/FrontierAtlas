@@ -26,6 +26,10 @@ export default function PaperPage() {
       setNotFound(false);
       try {
         const data = await getPaperBySlug(slug);
+
+        console.log("Paper API Response:", data);
+console.log("TLDR:", data.tlDr);
+
         setPaper(data);
       } catch (err: unknown) {
         if (err instanceof Error && err.message.includes("404")) {

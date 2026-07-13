@@ -122,6 +122,9 @@ function parseGitHubRepo(url: string | null): string | null {
 }
 
 function generateCitation(paper: PaperDetailType, format: CitationFormat): string {
+  console.log("Paper:", paper);
+console.log("Authors:", paper.authors);
+  
   const year = getCitationYear(paper.publicationDate);
   const authors = paper.authors.map((pa) => pa.author.name);
   const authorStr = authors.length > 0 ? authors.join(", ") : "Unknown Author";
@@ -577,12 +580,27 @@ function RelatedPaperCard({ paper }: { paper: Paper }) {
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const showThumbnail = !!paper.thumbnail && !thumbnailFailed;
 
-  const displayAuthors = (() => {
-    if (!paper.authors) return "";
-    const list = paper.authors.split(",").map((a) => a.trim());
-    if (list.length > 2) return `${list[0]}, ${list[1]} et al.`;
-    return paper.authors;
-  })();
+ const displayAuthors = (() => {
+  if (!paper.authors) return "";
+
+  const authors = paper.authors
+    .split(",")
+    .map((a) => a.trim())
+    .filter(
+      (a) =>
+        a &&
+        a.toLowerCase() !== "unknown" &&
+        a.toLowerCase() !== "unknown author"
+    );
+
+  if (authors.length === 0) return "";
+
+  if (authors.length > 2) {
+    return `${authors[0]}, ${authors[1]} et al.`;
+  }
+
+  return authors.join(", ");
+})();
 
   const hasCode = !!paper.githubUrl;
   const hasConference = !!paper.conference && paper.conference !== "";
@@ -617,7 +635,7 @@ function RelatedPaperCard({ paper }: { paper: Paper }) {
           {paper.title}
         </h4>
         <p className="text-[11px] text-[#8B8B8B] m-0 truncate leading-snug">
-          {displayAuthors || "Unknown"}
+          {displayAuthors}
         </p>
         <div className="flex items-center gap-1.5 flex-wrap mt-auto pt-1">
           {hasConference && (
@@ -645,7 +663,7 @@ function RelatedPaperCard({ paper }: { paper: Paper }) {
 export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
   const [citationCopied, setCitationCopied] = useState<CitationFormat | null>(null);
   const [selectedCitationFormat, setSelectedCitationFormat] = useState<CitationFormat>("bibtex");
-  const [abstractExpanded, setAbstractExpanded] = useState(false);
+ 
   const [relatedPapers, setRelatedPapers] = useState<Paper[]>([]);
   const [relatedLoading, setRelatedLoading] = useState(true);
   const [saved, setSaved] = useState(false);
@@ -668,6 +686,12 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
   const doiUrl = paper.doi ? `https://doi.org/${paper.doi}` : null;
   const previewHref =
     paper.pdfUrl || paper.paperUrl || arxivUrl || doiUrl || paper.sourceUrl || paper.projectUrl;
+
+    const validAuthors = paper.authors.filter(
+  (pa) =>
+    pa.author?.name &&
+    pa.author.name.trim().toLowerCase() !== "unknown"
+);
 
   const handleShare = useCallback(async () => {
     if (navigator.share) {
@@ -806,11 +830,29 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
       <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 md:px-12 lg:px-16 lg:py-6">
 
         {/* Breadcrumb */}
-        <nav className="mb-5 lg:mb-6 flex items-center gap-2 text-[12.5px] font-semibold text-[#8B8B8B]" aria-label="Breadcrumb">
-          <Link href="/papers" className="transition-colors hover:text-[#FF5A1F] no-underline text-[#8B8B8B]">Papers</Link>
-          <span className="text-[#DCDCD7] font-normal" aria-hidden="true">/</span>
-          <span className="text-[#555555] truncate max-w-[200px] sm:max-w-none">Research</span>
-        </nav>
+        <nav
+  className="mb-5 lg:mb-6 flex items-center gap-2 text-[12.5px] font-semibold text-[#8B8B8B]"
+  aria-label="Breadcrumb"
+>
+  <Link
+    href="/"
+    className="transition-colors hover:text-[#FF5A1F] no-underline text-[#8B8B8B]"
+  >
+    Papers
+  </Link>
+
+  <span className="text-[#DCDCD7]" aria-hidden="true">
+    /
+  </span>
+
+  <span
+    className="text-[#555555] truncate max-w-[320px] sm:max-w-[500px]"
+    title={paper.title}
+    aria-current="page"
+  >
+    {paper.title}
+  </span>
+</nav>
 
         {/* Grid: Main + Sidebar */}
         <div className="grid grid-cols-1 gap-8 xl:grid-cols-[1fr_320px] xl:gap-10">
@@ -848,7 +890,7 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
 
                 {/* Authors */}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                  {paper.authors.slice(0, 3).map((pa, i) => (
+                  {validAuthors.slice(0, 3).map((pa, i) => (
                     <span key={pa.author.id} className="inline-flex items-center">
                       {i > 0 && <span className="mr-2 text-[#DCDCD7]">·</span>}
                       <Link href={`/authors/${pa.author.slug}`} className="text-[14px] font-semibold text-[#444444] no-underline hover:text-[#FF5A1F] hover:underline decoration-2 underline-offset-4 transition-colors">
@@ -856,16 +898,19 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
                       </Link>
                     </span>
                   ))}
-                  {paper.authors.length > 3 && (
+                  {validAuthors.length > 3 && (
                     <button
                       type="button"
                       onClick={() => setShowAllAuthors(!showAllAuthors)}
                       className="ml-1 text-[13px] font-bold text-[#FF5A1F] bg-transparent border-none cursor-pointer p-0 hover:underline"
                     >
-                      {showAllAuthors ? "Show less" : `+${paper.authors.length - 3} more`}
+                      {showAllAuthors? "Show less": `+${validAuthors.length - 3} more`}
                     </button>
                   )}
-                  {showAllAuthors && paper.authors.slice(3).map((pa) => (
+                  {showAllAuthors &&
+  validAuthors
+    .slice(3)
+    .map((pa) => (
                     <span key={pa.author.id} className="inline-flex items-center">
                       <span className="mr-2 text-[#DCDCD7]">·</span>
                       <Link href={`/authors/${pa.author.slug}`} className="text-[14px] font-semibold text-[#444444] no-underline hover:text-[#FF5A1F] hover:underline decoration-2 underline-offset-4 transition-colors">
@@ -879,7 +924,7 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1">
                   {paper.citationCount > 0 && (
                     <div className="flex items-center gap-1.5">
-                      <MessageSquare size={13} className="text-[#999999]" strokeWidth={1.8} />
+                      <Quote  size={13} className="text-[#999999]" strokeWidth={1.8} />
                       <span className="text-[13.5px] font-bold text-[#171717]">{formatCompactNumber(paper.citationCount)}</span>
                       <span className="text-[10px] font-bold text-[#171717]">citations</span>
                     </div>
@@ -906,12 +951,18 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
                     </div>
                   )}
                   {paper.publicationDate && (
-                    <div className="flex items-center gap-1.5">
-                      <Calendar size={13} className="text-[#999999]" strokeWidth={1.8} />
-                      <span className="text-[13.5px] font-bold text-[#171717]">{formatRelativeTime(paper.publicationDate)}</span>
-                      <span className="text-[10px] font-bold text-[#171717]">published</span>
-                    </div>
-                  )}
+  <div className="flex items-center gap-2">
+    <Calendar size={13} className="text-[#999999]" />
+
+   <span className="text-[10px] uppercase tracking-wide font-semibold text-[#555555]">
+  Published
+</span>
+
+    <span className="text-[13px] font-semibold text-[#171717]">
+      {formatDate(paper.publicationDate)}
+    </span>
+  </div>
+)}
                 </div>
 
                 {/* Action buttons */}
@@ -998,7 +1049,7 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
               </div>
 
               {/* Preview (desktop) */}
-              <div className="hidden lg:block w-[200px] lg:w-[220px] shrink-0">
+              <div className="hidden lg:block w-[260px] lg:w-[300px] shrink-0">
                 <a
                   href={previewHref || "#"}
                   target="_blank"
@@ -1014,8 +1065,8 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
                       <Image
                         src={paper.thumbnailUrl}
                         alt={`Preview of ${paper.title}`}
-                        width={220}
-                        height={293}
+                        width={320}
+                        height={426}
                         unoptimized
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-400"
                         onError={(e) => {
@@ -1049,7 +1100,7 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
             {paper.tlDr && (
               <div style={{ borderLeft: '3px solid rgba(255,90,31,0.15)', paddingLeft: '20px' }}>
                 <div className="mb-3 flex items-center gap-3">
-                  <span className="text-[12px] font-black uppercase tracking-[0.15em] text-[#171717]">TL;DR</span>
+                  <span className="text-[12px] font-black uppercase tracking-[0.15em] text-[#171717]">Summary</span>
                 </div>
                 <p className="text-[15px] font-medium leading-[1.8] text-[#333333] m-0">
                   {paper.tlDr}
@@ -1064,36 +1115,9 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
               {paper.abstract && (
                 <div className="flex flex-col gap-3">
                   <h2 className="section-label">ABSTRACT</h2>
-                  <div className="relative">
-                    <p
-                      className={`text-[14.5px] leading-[1.8] text-[#484848] font-[450] m-0 ${
-                        abstractExpanded ? "" : "max-h-[130px] overflow-hidden"
-                      }`}
-                      style={{ transition: 'max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1)' }}
-                    >
-                      {paper.abstract}
-                    </p>
-                    {!abstractExpanded && (
-                      <div style={{
-                        position: 'absolute',
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        height: '48px',
-                        background: 'linear-gradient(to top, #F8F7F2, transparent)',
-                        pointerEvents: 'none',
-                        transition: 'opacity 0.3s ease',
-                      }} />
-                    )}
-                  </div>
-                  <button
-                    onClick={() => setAbstractExpanded((v) => !v)}
-                    className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#FF5A1F] hover:text-[#FF6C37] transition-colors focus-visible:outline-none bg-transparent border-none cursor-pointer p-0 w-fit"
-                    aria-expanded={abstractExpanded}
-                  >
-                    <span id="abstract-btn-text">{abstractExpanded ? "Show less" : "Read full abstract"}</span>
-                    <ChevronDown size={15} className={`transition-transform ${abstractExpanded ? "rotate-180" : ""}`} />
-                  </button>
+                  <p className="text-[14.5px] leading-[1.8] text-[#484848] font-[450] m-0 whitespace-pre-line">
+  {paper.abstract}
+</p>
                 </div>
               )}
 
