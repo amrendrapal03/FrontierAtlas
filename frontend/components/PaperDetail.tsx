@@ -449,7 +449,7 @@ function BenchmarksSection({
 }) {
   const sotaBenchmarkIds = new Set(sotaClaims.map((claim) => claim.benchmark_id));
   const sortedRankings = [...rankings].sort((a, b) => a.rank - b.rank);
-  const modelName = models[0]?.model.name ?? null;
+  const modelName = models[0]?.name ?? null;
   const showRankDelta = sortedRankings.some((ranking) => ranking.previous_rank != null);
   const desktopGridClass = showRankDelta
     ? "grid grid-cols-[80px_minmax(0,1.3fr)_minmax(160px,1fr)_84px_104px] items-center"
