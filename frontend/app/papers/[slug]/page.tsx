@@ -1,3 +1,5 @@
+export const runtime = "edge";
+
 import { cache, Suspense } from "react";
 import Link from "next/link";
 import { AlertCircle, BookOpen, ArrowLeft } from "lucide-react";
