@@ -91,9 +91,9 @@ function mapModelPaper(raw: ModelPaperRaw): Paper {
     slug: raw.slug,
     title: raw.title,
     thumbnail,
-    authors: raw.authors.map(({ author }) => ({
+    authors: raw.authors.map((author: any) => ({
       name: author.name,
-      slug: (author as { slug?: string }).slug ?? "",
+      slug: author.slug ?? "",
     })),
     date: raw.publicationDate
       ? new Date(raw.publicationDate).toLocaleDateString("en-US", {

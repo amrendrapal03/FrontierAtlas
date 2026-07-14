@@ -573,7 +573,7 @@ function BenchmarksSection({
   );
 }
 
-function RelatedPaperCard({ paper }: { paper: Paper }) {
+export function RelatedPaperCard({ paper }: { paper: Paper }) {
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const showThumbnail = !!paper.thumbnail && !thumbnailFailed;
 
