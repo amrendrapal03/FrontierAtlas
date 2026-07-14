@@ -121,9 +121,17 @@ function parseGitHubRepo(url: string | null): string | null {
   return null;
 }
 
+function getAuthorName(pa: PaperDetailType["authors"][number]): string {
+  return pa.author?.name ?? "Unknown Author";
+}
+
+function getAuthorSlug(pa: PaperDetailType["authors"][number]): string | null {
+  return pa.author?.slug ?? null;
+}
+
 function generateCitation(paper: PaperDetailType, format: CitationFormat): string {
   const year = getCitationYear(paper.publicationDate);
-  const authors = paper.authors.map((pa) => pa.author.name);
+  const authors = paper.authors.map(getAuthorName).filter(Boolean);
   const authorStr = authors.length > 0 ? authors.join(", ") : "Unknown Author";
   const title = paper.title;
   const doi = paper.doi ? `https://doi.org/${paper.doi}` : null;
@@ -362,8 +370,8 @@ function PaperMetadataPanel({
   arxivUrl: string | null;
   doiUrl: string | null;
 }) {
-  const categoryLabels = paper.tasks.map((t) => t.task.name);
-  const conferenceLabels = paper.conferences.map((c) => c.conference.name);
+  const categoryLabels = paper.tasks.map((t) => t.task?.name).filter(Boolean);
+  const conferenceLabels = paper.conferences.map((c) => c.conference?.name).filter(Boolean);
 
   const rows: { label: string; value: ReactNode }[] = [];
 
@@ -449,7 +457,7 @@ function BenchmarksSection({
 }) {
   const sotaBenchmarkIds = new Set(sotaClaims.map((claim) => claim.benchmark_id));
   const sortedRankings = [...rankings].sort((a, b) => a.rank - b.rank);
-  const modelName = models[0]?.model.name ?? null;
+  const modelName = models[0]?.model?.name ?? null;
   const showRankDelta = sortedRankings.some((ranking) => ranking.previous_rank != null);
   const desktopGridClass = showRankDelta
     ? "grid grid-cols-[80px_minmax(0,1.3fr)_minmax(160px,1fr)_84px_104px] items-center"
@@ -700,9 +708,9 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
 
   useEffect(() => {
     async function loadRelated() {
-      const taskSlugs = [...new Set(paper.tasks.map((t) => t.task.slug))];
-      const methodSlugs = [...new Set(paper.methods.map((m) => m.method.slug))];
-      const modelSlugs = [...new Set(paper.models.map((m) => m.model.slug))];
+      const taskSlugs = [...new Set(paper.tasks.map((t) => t.task?.slug).filter(Boolean))];
+      const methodSlugs = [...new Set(paper.methods.map((m) => m.method?.slug).filter(Boolean))];
+      const modelSlugs = [...new Set(paper.models.map((m) => m.model?.slug).filter(Boolean))];
 
       if (taskSlugs.length === 0 && methodSlugs.length === 0 && modelSlugs.length === 0) {
         setRelatedLoading(false);
@@ -834,11 +842,14 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
                       {copiedArxiv ? <Check size={12} /> : <Copy size={12} />}
                     </button>
                   )}
-                  {paper.conferences.slice(0, 2).map((c) => (
-                    <span key={c.conference_id} className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E40AF] text-[11px] font-bold uppercase tracking-wide">
-                      {c.conference.name}
-                    </span>
-                  ))}
+                  {paper.conferences.slice(0, 2).map((c) => {
+                    if (!c.conference) return null;
+                    return (
+                      <span key={c.conference_id} className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E40AF] text-[11px] font-bold uppercase tracking-wide">
+                        {c.conference.name}
+                      </span>
+                    );
+                  })}
                 </div>
 
                 {/* Title */}
@@ -848,14 +859,22 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
 
                 {/* Authors */}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                  {paper.authors.slice(0, 3).map((pa, i) => (
-                    <span key={pa.author.id} className="inline-flex items-center">
-                      {i > 0 && <span className="mr-2 text-[#DCDCD7]">·</span>}
-                      <Link href={`/authors/${pa.author.slug}`} className="text-[14px] font-semibold text-[#444444] no-underline hover:text-[#FF5A1F] hover:underline decoration-2 underline-offset-4 transition-colors">
-                        {pa.author.name}
-                      </Link>
-                    </span>
-                  ))}
+                  {paper.authors.slice(0, 3).map((pa, i) => {
+                    const authorSlug = getAuthorSlug(pa);
+                    const authorName = getAuthorName(pa);
+                    return (
+                      <span key={pa.author_id} className="inline-flex items-center">
+                        {i > 0 && <span className="mr-2 text-[#DCDCD7]">·</span>}
+                        {authorSlug ? (
+                          <Link href={`/authors/${authorSlug}`} className="text-[14px] font-semibold text-[#444444] no-underline hover:text-[#FF5A1F] hover:underline decoration-2 underline-offset-4 transition-colors">
+                            {authorName}
+                          </Link>
+                        ) : (
+                          <span className="text-[14px] font-semibold text-[#444444]">{authorName}</span>
+                        )}
+                      </span>
+                    );
+                  })}
                   {(paper.authors || []).length > 3 && (
                     <button
                       type="button"
@@ -865,14 +884,22 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
                       {showAllAuthors ? "Show less" : `+${(paper.authors || []).length - 3} more`}
                     </button>
                   )}
-                  {showAllAuthors && paper.authors.slice(3).map((pa) => (
-                    <span key={pa.author.id} className="inline-flex items-center">
-                      <span className="mr-2 text-[#DCDCD7]">·</span>
-                      <Link href={`/authors/${pa.author.slug}`} className="text-[14px] font-semibold text-[#444444] no-underline hover:text-[#FF5A1F] hover:underline decoration-2 underline-offset-4 transition-colors">
-                        {pa.author.name}
-                      </Link>
-                    </span>
-                  ))}
+                  {showAllAuthors && paper.authors.slice(3).map((pa) => {
+                    const authorSlug = getAuthorSlug(pa);
+                    const authorName = getAuthorName(pa);
+                    return (
+                      <span key={pa.author_id} className="inline-flex items-center">
+                        <span className="mr-2 text-[#DCDCD7]">·</span>
+                        {authorSlug ? (
+                          <Link href={`/authors/${authorSlug}`} className="text-[14px] font-semibold text-[#444444] no-underline hover:text-[#FF5A1F] hover:underline decoration-2 underline-offset-4 transition-colors">
+                            {authorName}
+                          </Link>
+                        ) : (
+                          <span className="text-[14px] font-semibold text-[#444444]">{authorName}</span>
+                        )}
+                      </span>
+                    );
+                  })}
                 </div>
 
                 {/* Stats Bar */}
@@ -1105,16 +1132,19 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
                 <h3 className="text-[11px] font-black uppercase tracking-[0.1em] text-[#8B8B8B] m-0">TASKS</h3>
                 {(paper.tasks || []).length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
-                    {(paper.tasks || []).map((t) => (
-                      <Link
-                        key={t.task.id}
-                        href={`/tasks/${t.task.slug}`}
-                        className="inline-flex items-center gap-1 rounded-[4px] border border-[#D4EDDA] bg-[#F1F9F2] px-2 py-0.5 text-[12.5px] font-medium text-[#2D6A4F] no-underline hover:opacity-80 transition-opacity"
-                      >
-                        <span className="w-1 h-1 rounded-full bg-[#2D6A4F] opacity-50" />
-                        {t.task.name}
-                      </Link>
-                    ))}
+                    {(paper.tasks || []).map((t) => {
+                      if (!t.task) return null;
+                      return (
+                        <Link
+                          key={t.task.id}
+                          href={`/tasks/${t.task.slug}`}
+                          className="inline-flex items-center gap-1 rounded-[4px] border border-[#D4EDDA] bg-[#F1F9F2] px-2 py-0.5 text-[12.5px] font-medium text-[#2D6A4F] no-underline hover:opacity-80 transition-opacity"
+                        >
+                          <span className="w-1 h-1 rounded-full bg-[#2D6A4F] opacity-50" />
+                          {t.task.name}
+                        </Link>
+                      );
+                    })}
                   </div>
                 ) : (
                   <span className="text-[13px] text-[#999] italic">Not available</span>
@@ -1126,16 +1156,19 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
                 <h3 className="text-[11px] font-black uppercase tracking-[0.1em] text-[#8B8B8B] m-0">METHODS</h3>
                 {(paper.methods || []).length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
-                    {(paper.methods || []).map((m) => (
-                      <Link
-                        key={m.method.id}
-                        href={`/methods/${m.method.slug}`}
-                        className="inline-flex items-center gap-1 rounded-[4px] border border-[#E2D5F0] bg-[#F5F0FA] px-2 py-0.5 text-[12.5px] font-medium text-[#5B3A8C] no-underline hover:opacity-80 transition-opacity"
-                      >
-                        <span className="w-1 h-1 rounded-full bg-[#5B3A8C] opacity-50" />
-                        {m.method.name}
-                      </Link>
-                    ))}
+                    {(paper.methods || []).map((m) => {
+                      if (!m.method) return null;
+                      return (
+                        <Link
+                          key={m.method.id}
+                          href={`/methods/${m.method.slug}`}
+                          className="inline-flex items-center gap-1 rounded-[4px] border border-[#E2D5F0] bg-[#F5F0FA] px-2 py-0.5 text-[12.5px] font-medium text-[#5B3A8C] no-underline hover:opacity-80 transition-opacity"
+                        >
+                          <span className="w-1 h-1 rounded-full bg-[#5B3A8C] opacity-50" />
+                          {m.method.name}
+                        </Link>
+                      );
+                    })}
                   </div>
                 ) : (
                   <span className="text-[13px] text-[#999] italic">Not available</span>
@@ -1147,16 +1180,19 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
                 <h3 className="text-[11px] font-black uppercase tracking-[0.1em] text-[#8B8B8B] m-0">MODELS</h3>
                 {(paper.models || []).length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
-                    {(paper.models || []).map((m) => (
-                      <Link
-                        key={m.model.id}
-                        href={`/models/${m.model.slug}`}
-                        className="inline-flex items-center gap-1 rounded-[4px] border border-[#FDE4C8] bg-[#FFF8F0] px-2 py-0.5 text-[12.5px] font-medium text-[#A45C00] no-underline hover:opacity-80 transition-opacity"
-                      >
-                        <span className="w-1 h-1 rounded-full bg-[#A45C00] opacity-50" />
-                        {m.model.name}
-                      </Link>
-                    ))}
+                    {(paper.models || []).map((m) => {
+                      if (!m.model) return null;
+                      return (
+                        <Link
+                          key={m.model.id}
+                          href={`/models/${m.model.slug}`}
+                          className="inline-flex items-center gap-1 rounded-[4px] border border-[#FDE4C8] bg-[#FFF8F0] px-2 py-0.5 text-[12.5px] font-medium text-[#A45C00] no-underline hover:opacity-80 transition-opacity"
+                        >
+                          <span className="w-1 h-1 rounded-full bg-[#A45C00] opacity-50" />
+                          {m.model.name}
+                        </Link>
+                      );
+                    })}
                   </div>
                 ) : (
                   <span className="text-[13px] text-[#999] italic">Not available</span>
@@ -1168,16 +1204,19 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
                 <h3 className="text-[11px] font-black uppercase tracking-[0.1em] text-[#8B8B8B] m-0">DATASETS</h3>
                 {paper.datasets.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
-                    {paper.datasets.map((d) => (
-                      <Link
-                        key={d.dataset.id}
-                        href={`/datasets/${d.dataset.slug}`}
-                        className="inline-flex items-center gap-1 rounded-[4px] border border-[#D0E6F2] bg-[#EDF5FA] px-2 py-0.5 text-[12.5px] font-medium text-[#2C617D] no-underline hover:opacity-80 transition-opacity"
-                      >
-                        <span className="w-1 h-1 rounded-full bg-[#2C617D] opacity-50" />
-                        {d.dataset.name}
-                      </Link>
-                    ))}
+                    {paper.datasets.map((d) => {
+                      if (!d.dataset) return null;
+                      return (
+                        <Link
+                          key={d.dataset.id}
+                          href={`/datasets/${d.dataset.slug}`}
+                          className="inline-flex items-center gap-1 rounded-[4px] border border-[#D0E6F2] bg-[#EDF5FA] px-2 py-0.5 text-[12.5px] font-medium text-[#2C617D] no-underline hover:opacity-80 transition-opacity"
+                        >
+                          <span className="w-1 h-1 rounded-full bg-[#2C617D] opacity-50" />
+                          {d.dataset.name}
+                        </Link>
+                      );
+                    })}
                   </div>
                 ) : (
                   <span className="text-[13px] text-[#999] italic">Not available</span>
