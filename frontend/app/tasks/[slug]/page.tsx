@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import PaperList from "@/components/PaperFeed";
 import PaperTabs from "@/components/PaperTabs";
-import { getPapers, type GetPapersResult } from "@/lib/paperApi";
+import TaskPaperCount from "./TaskPaperCount";
 
 
 type TaskPageProps = {
@@ -447,243 +447,76 @@ function getMethodsUsed(commonMethods: Array<any>): string {
   return count > 8 ? "8+" : count.toString();
 }
 
-// ====================== PAGE COMPONENT ======================
+// ====================== STATIC TASK HERO ======================
+function TaskHero({ metadata }: { metadata: ReturnType<typeof getTaskMetadata> }) {
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-[1fr_460px] gap-12 items-start">
+      <div className="max-w-[720px]">
+        <div className="mt-2">
+          <p className="text-[12px] uppercase tracking-[0.18em] text-[#0E4B8E] font-medium mb-3">TASK</p>
+          <h1 className="text-[72px] leading-none font-black tracking-tighter text-[#1A1A1A]">{metadata.title}</h1>
+        </div>
+        <p className="mt-8 text-[14px] leading-[1.5rem] text-[#222222]">{metadata.description}</p>
+      </div>
+      {metadata.imageUrl && (
+        <div className="w-full max-w-[480px] xl:mt-4">
+          <div className="h-[320px] rounded-2xl border border-[#DDD6CC] bg-white overflow-hidden relative">
+            <Image src={metadata.imageUrl} alt={`${metadata.title} Diagram`} fill className="object-contain p-6" priority unoptimized />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default async function TaskPage({ params }: TaskPageProps) {
   const { slug } = await params;
   const metadata = getTaskMetadata(slug);
-
-  let initialPapers: GetPapersResult | null = null;
-  let sisterTaskCounts: Record<string, number> = {};
-
-  try {
-    // Fetch papers for the current task
-    initialPapers = await getPapers({
-      page: 1,
-      task: slug,
-    });
-
-    // Fetch counts for each sister task in parallel
-    const sisterTaskPromises = metadata.sisterTasks.map(async (task) => {
-      try {
-        const result = await getPapers({
-          page: 1,
-          task: task.slug,
-        });
-        return {
-          slug: task.slug,
-          count: result?.total ?? result?.papers?.length ?? 0,
-        };
-      } catch (err) {
-        console.error(
-          `Failed to fetch papers for sister task "${task.slug}":`,
-          err,
-        );
-        return {
-          slug: task.slug,
-          count: 0,
-        };
-      }
-    });
-
-    const sisterResults = await Promise.all(sisterTaskPromises);
-    sisterTaskCounts = sisterResults.reduce(
-      (acc, { slug, count }) => {
-        acc[slug] = count;
-        return acc;
-      },
-      {} as Record<string, number>,
-    );
-  } catch (err) {
-    console.error(`Failed to fetch papers for task "${slug}":`, err);
-  }
-
-  // Get paper count from backend data
-  const paperCount = initialPapers?.total ?? initialPapers?.papers?.length ?? 0;
-
-  // Get methods count from commonMethods length
-  const methodsUsed = getMethodsUsed(metadata.commonMethods);
-
-  // Enrich sister tasks with counts from backend
-  const enrichedSisterTasks = metadata.sisterTasks.map((task) => ({
-    ...task,
-    count: sisterTaskCounts[task.slug] ?? 0,
-  }));
-
-  // Check if there are any valid sister tasks (with non-empty names)
-  const hasSisterTasks = enrichedSisterTasks.some(
-    (task) => task.name && task.name.trim() !== "",
-  );
-
-  // Check if there are any common methods
   const hasCommonMethods = metadata.commonMethods.length > 0;
 
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-[#F8F7F2] text-[#111111]">
       <Navbar />
-
-      <div
-        id="scroll-container"
-        className="flex-1 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col"
-      >
+      <div id="scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
         <div className="w-full max-w-[1600px] mx-auto px-6 md:px-10 xl:px-14 py-8">
-          {/* Breadcrumb */}
           <nav className="flex items-center gap-2 text-[13px] tracking-wide text-[#7B736A] mb-8">
-            <Link href="/" className="hover:text-black transition-colors">
-              Home
-            </Link>
-            <span>/</span>
-            <Link href="/tasks" className="hover:text-black transition-colors">
-              Tasks
-            </Link>
-            <span>/</span>
-            <span className="text-[#0E4B8E] uppercase font-medium">
-              {metadata.title}
-            </span>
+            <Link href="/" className="hover:text-black transition-colors">Home</Link><span>/</span>
+            <Link href="/tasks" className="hover:text-black transition-colors">Tasks</Link><span>/</span>
+            <span className="text-[#0E4B8E] uppercase font-medium">{metadata.title}</span>
           </nav>
 
-          {/* Hero Section */}
-          <div className="grid grid-cols-1 xl:grid-cols-[1fr_460px] gap-12 items-start">
-            {/* Left Content */}
-            <div className="max-w-[720px]">
-              {/* Task Title */}
-              <div className="mt-2">
-                <p className="text-[12px] uppercase tracking-[0.18em] text-[#0E4B8E] font-medium mb-3">
-                  TASK
-                </p>
-                <h1 className="text-[72px] leading-none font-black tracking-tighter text-[#1A1A1A]">
-                  {metadata.title}
-                </h1>
-              </div>
+          <TaskHero metadata={metadata} />
 
-              {/* Description */}
-              <p className="mt-8 text-[14px] leading-[1.5rem] text-[#222222]">
-                {metadata.description}
-              </p>
-
-              {/* Stats - Now using dynamic counts */}
-              <div className="mt-10">
-                <div className="flex flex-wrap items-center gap-x-12 gap-y-8">
-                  <Stat label="Papers" value={paperCount} />
-                  <Stat label="Benchmarks" value={metadata.stats.benchmarks ?? 0} />
-                  <Stat label="Methods Used" value={methodsUsed} />
-                </div>
-              </div>
-
-              {/* Divider - only show if there are sister tasks */}
-              {hasSisterTasks && (
-                <div className="border-t border-[#D7D2CA] mt-5" />
-              )}
-
-              {/* Sister Tasks - only show if there are any */}
-              {hasSisterTasks && (
-                <div className="mt-4">
-                  <div className="flex items-center flex-wrap gap-x-4 gap-y-3">
-                    <p className="text-[12px] uppercase text-[#7B736A] tracking-[0.10em] font-semibold whitespace-nowrap">
-                      SISTER TASKS
-                    </p>
-                    <div className="flex flex-wrap gap-3">
-                      {enrichedSisterTasks.map((task, idx) => (
-                        <SisterTaskTag
-                          key={idx}
-                          name={task.name}
-                          slug={task.slug}
-                          count={task.count}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Right Visual Card - only show if there's an image */}
-            {metadata.imageUrl && (
-              <div className="w-full max-w-[480px] xl:mt-4">
-                <div className="h-[320px] rounded-2xl border border-[#DDD6CC] bg-white overflow-hidden relative">
-                  <Image
-                    src={metadata.imageUrl}
-                    alt={`${metadata.title} Diagram`}
-                    fill
-                    className="object-contain p-6"
-                    priority
-                    unoptimized
-                  />
-                </div>
-              </div>
-            )}
+          <div className="mt-10 flex flex-wrap items-center gap-x-12 gap-y-8">
+            <TaskPaperCount slug={slug} displayName={metadata.displayName} />
+            <Stat label="Benchmarks" value={metadata.stats.benchmarks ?? 0} />
+            <Stat label="Methods Used" value={getMethodsUsed(metadata.commonMethods)} />
           </div>
         </div>
 
-        {/* Papers Section */}
         <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 pt-4 pb-12">
           <div className="flex flex-col xl:flex-row items-start gap-8 xl:gap-10">
-            {/* LEFT: Papers Section */}
             <main className="flex-1 min-w-0 w-full">
               <PaperTabs />
               <PaperList
                 selectedTag={metadata.displayName}
-                initialPapers={initialPapers}
+                initialPapers={null}
                 initialError="Failed to load papers. Please try again later."
               />
             </main>
 
-            {/* RIGHT: Sidebar */}
             <aside className="w-full xl:w-[380px] flex-shrink-0 space-y-12">
-              {/* 01 / SISTER TASKS - only show if there are any */}
-              {hasSisterTasks && (
-                <div>
-                  <div className="block items-baseline gap-3 mb-4">
-                    <span className="text-[13px] font-mono text-[#7B736A]">
-                      01/
-                    </span>
-                    <h3 className="text-[13px] uppercase py-1 tracking-[0.08em] text-[#000] font-semibold border-b border-1 border-[#D7D2CA]">
-                      SISTER TASKS
-                    </h3>
-                  </div>
-
-                  <div className="space-y-3">
-                    {enrichedSisterTasks.map((item, idx) => (
-                      <Link
-                        key={idx}
-                        href={`/tasks/${item.slug}`}
-                        className="flex justify-between items-center py-1 group cursor-pointer no-underline"
-                      >
-                        <span className="text-[14px] text-[#333] group-hover:text-[#F55036] px-3 py-1 rounded-[10px] transition-all font-semibold">
-                          {item.name}
-                        </span>
-                        <span className="font-medium text-[#8D857B] tabular-nums">
-                          {item.count}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* 02 / COMMON METHODS - only show if there are any */}
               {hasCommonMethods && (
                 <div>
                   <div className="block items-baseline gap-3 mb-4">
-                    <span className="text-[13px] font-mono text-[#7B736A]">
-                      02/
-                    </span>
-                    <h3 className="text-[13px] uppercase py-1 tracking-[0.08em] text-[#000] font-semibold border-b border-1 border-[#D7D2CA]">
-                      COMMON METHODS
-                    </h3>
+                    <span className="text-[13px] font-mono text-[#7B736A]">02/</span>
+                    <h3 className="text-[13px] uppercase py-1 tracking-[0.08em] text-[#000] font-semibold border-b border-1 border-[#D7D2CA]">COMMON METHODS</h3>
                   </div>
-
                   <div className="space-y-3">
                     {metadata.commonMethods.map((method, idx) => (
-                      <div
-                        key={idx}
-                        className="flex justify-between items-center py-1 group"
-                      >
-                        <span className="cursor-pointer text-[12px] text-[#333] border border-black border-opacity-30 group-hover:border-opacity-100 bg-white px-3 py-1 rounded-[6px] transition-all hover:bg-transparent hover:border-[#F55036]">
-                          {method.name}
-                        </span>
-                        <span className="font-medium text-[#8D857B] tabular-nums">
-                          {method.count}
-                        </span>
+                      <div key={idx} className="flex justify-between items-center py-1 group">
+                        <span className="cursor-pointer text-[12px] text-[#333] border border-black border-opacity-30 group-hover:border-opacity-100 bg-white px-3 py-1 rounded-[6px] transition-all hover:bg-transparent hover:border-[#F55036]">{method.name}</span>
+                        <span className="font-medium text-[#8D857B] tabular-nums">{method.count}</span>
                       </div>
                     ))}
                   </div>
@@ -712,24 +545,4 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function SisterTaskTag({
-  name,
-  slug,
-  count,
-}: {
-  name: string;
-  slug: string;
-  count: number;
-}) {
-  return (
-    <Link
-      href={`/tasks/${slug}`}
-      className="cursor-pointer inline-flex items-center rounded-full border border-[#DDD6CC] bg-white px-4 py-1 text-[13px] text-[#333] transition hover:bg-transparent hover:border-[#F55036] no-underline"
-    >
-      {name}
-      <span className="ml-1.5 text-[#8D857B] font-medium tabular-nums">
-        ({count})
-      </span>
-    </Link>
-  );
-}
+

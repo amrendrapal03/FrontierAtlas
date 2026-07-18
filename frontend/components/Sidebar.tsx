@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { getPapers } from "@/lib/paperApi";
+import { getMethodBySlug } from "@/lib/methods";
 import {
   Flame,
   Clock,
@@ -58,6 +61,26 @@ const NavItem = ({
   onClick: () => void;
   href?: string;
 }) => {
+  const router = useRouter();
+
+  const prefetchData = useCallback(() => {
+    if (!href) return;
+    router.prefetch(href);
+    if (href.startsWith('/tasks/')) {
+      const slug = href.replace('/tasks/', '');
+      if (slug) getPapers({ page: 1, task: slug }).catch(() => {});
+    } else if (href.startsWith('/methods/')) {
+      const slug = href.replace('/methods/', '');
+      if (slug) {
+        getMethodBySlug(slug).catch(() => {});
+      }
+    } else if (href.startsWith('/category/')) {
+      const slug = href.replace('/category/', '');
+      if (slug === 'latest') getPapers({ page: 1, sort: 'latest', period: 'all' }).catch(() => {});
+      else if (slug === 'github-stars') getPapers({ page: 1, sort: 'stars', period: 'all' }).catch(() => {});
+    }
+  }, [href, router]);
+
   const content = (
     <div
       onClick={onClick}
@@ -84,7 +107,13 @@ const NavItem = ({
 
   if (href) {
     return (
-      <Link href={href} className="block no-underline">
+      <Link
+        href={href}
+        prefetch={true}
+        className="block no-underline"
+        onMouseEnter={prefetchData}
+        onTouchStart={prefetchData}
+      >
         {content}
       </Link>
     );
@@ -104,6 +133,67 @@ export default function Sidebar({
   useEffect(() => {
     setActiveItem(initialActive);
   }, [initialActive]);
+
+  const router = useRouter();
+
+  useEffect(() => {
+    const allRoutes = [
+      "/",
+      "/category/latest",
+      "/category/github-stars",
+      "/tasks/large-language-models",
+      "/tasks/agents",
+      "/tasks/reasoning",
+      "/tasks/vision-language-models",
+      "/tasks/multimodal-models",
+      "/tasks/world-models",
+      "/tasks/image-generation",
+      "/tasks/automatic-speech-recognition",
+      "/tasks/robotics",
+      "/tasks",
+      "/methods/transformer",
+      "/methods/diffusion-models",
+      "/methods/mixture-of-experts-moe",
+      "/methods/policy-learning",
+      "/methods/chain-of-thought",
+      "/methods/rag",
+      "/methods/mcp",
+      "/methods/lora",
+      "/methods/rlhf",
+      "/methods/",
+    ];
+    allRoutes.forEach(route => router.prefetch(route));
+
+    // Staggered data prefetch so all sidebar route data is cached on page load
+    const prefetchTasks: (() => void)[] = [];
+    allRoutes.forEach(href => {
+      if (href.startsWith('/tasks/')) {
+        const slug = href.replace('/tasks/', '');
+        if (slug) prefetchTasks.push(() => getPapers({ page: 1, task: slug }).catch(() => {}));
+      } else if (href.startsWith('/methods/')) {
+        const slug = href.replace('/methods/', '');
+        if (slug) {
+          prefetchTasks.push(() => getMethodBySlug(slug).catch(() => {}));
+        }
+      } else if (href === '/category/latest') {
+        prefetchTasks.push(() => getPapers({ page: 1, sort: 'latest', period: 'all' }).catch(() => {}));
+      } else if (href === '/category/github-stars') {
+        prefetchTasks.push(() => getPapers({ page: 1, sort: 'stars', period: 'all' }).catch(() => {}));
+      } else if (href === '/') {
+        prefetchTasks.push(() => getPapers({ page: 1, sort: 'latest', period: 'all' }).catch(() => {}));
+      }
+    });
+
+    // Fire first batch immediately, then stagger the rest at 100ms
+    prefetchTasks.slice(0, 5).forEach(fn => fn());
+    let idx = 5;
+    const next = () => {
+      if (idx >= prefetchTasks.length) return;
+      prefetchTasks[idx++]();
+      setTimeout(next, 100);
+    };
+    next();
+  }, [router]);
 
   const handleItemClick = (label: string) => {
     setActiveItem(label);

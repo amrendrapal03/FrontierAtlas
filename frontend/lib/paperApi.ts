@@ -81,6 +81,45 @@ function mapAuthors(rawAuthors: unknown): PaperAuthor[] {
   }).filter(Boolean) as PaperAuthor[];
 }
 
+// ─── In-memory cache with TTL ─────────────────────────────────────────────────
+const responseCache = new Map<string, { data: GetPapersResult; time: number }>();
+const inFlightMap = new Map<string, Promise<GetPapersResult>>();
+const CACHE_TTL = 300_000; // 5 minutes
+
+function getCachedPapers(params: GetPapersParams): Promise<GetPapersResult> | undefined {
+  const key = JSON.stringify(params);
+
+  const inflight = inFlightMap.get(key);
+  if (inflight) return inflight;
+
+  const entry = responseCache.get(key);
+  if (entry && Date.now() - entry.time < CACHE_TTL) {
+    return Promise.resolve(entry.data);
+  }
+  if (entry) responseCache.delete(key);
+  return undefined;
+}
+
+function setCachedPapers(params: GetPapersParams, data: GetPapersResult) {
+  const key = JSON.stringify(params);
+  responseCache.set(key, { data, time: Date.now() });
+  inFlightMap.delete(key);
+  if (responseCache.size > 50) {
+    const oldest = responseCache.entries().next().value;
+    if (oldest) responseCache.delete(oldest[0]);
+  }
+}
+
+function setInFlight(params: GetPapersParams, promise: Promise<GetPapersResult>) {
+  const key = JSON.stringify(params);
+  inFlightMap.set(key, promise);
+  promise.finally(() => {
+    if (inFlightMap.get(key) === promise) {
+      inFlightMap.delete(key);
+    }
+  });
+}
+
 function mapBackendPaper(raw: Record<string, unknown>): Paper {
   let displayAuthors = "Unknown Authors";
   if (typeof raw.authors === 'string') {
@@ -152,46 +191,58 @@ function mapBackendPaper(raw: Record<string, unknown>): Paper {
 }
 
 export async function getPapers(params: GetPapersParams = {}): Promise<GetPapersResult> {
-  try {
+  const cached = getCachedPapers(params);
+  if (cached) {
+    if (process.env.NODE_ENV === "development") console.log(`[paperApi] cache HIT for`, params);
+    return cached;
+  }
+
+  const buildQuery = () => {
+    const q = new URLSearchParams();
+    if (params.page !== undefined) q.append("page", params.page.toString());
+    if (params.limit !== undefined) q.append("limit", params.limit.toString());
+    if (params.task) q.append("task", params.task);
+    if (params.method) q.append("method", params.method);
+    if (params.model) q.append("model", params.model);
+    if (params.sort) q.append("sort", params.sort);
+    if (params.period) q.append("period", params.period);
+    return q;
+  };
+
+  const fetchPromise = (async () => {
     const start = performance.now();
     if (process.env.NODE_ENV === "development") console.log(`[paperApi] getPapers called with params:`, params);
-    
-    const query = new URLSearchParams();
-    
-    if (params.page !== undefined) query.append("page", params.page.toString());
-    if (params.limit !== undefined) query.append("limit", params.limit.toString());
-    if (params.task) query.append("task", params.task);
-    if (params.method) query.append("method", params.method);
-    if (params.model) query.append("model", params.model);
-    if (params.sort) query.append("sort", params.sort);
-    if (params.period) query.append("period", params.period);
 
-    const response = await fetchApi<PapersResponse>(
-      `/api/v1/research-papers?${query.toString()}`
-    );
-    
-    const mapStart = performance.now();
-    const mappedPapers = response.data.papers.map(mapBackendPaper);
-    const mapDuration = performance.now() - mapStart;
-    const totalDuration = performance.now() - start;
-    
-    if (process.env.NODE_ENV === "development") console.log(`[paperApi] getPapers complete in ${totalDuration.toFixed(2)}ms (mapping took ${mapDuration.toFixed(2)}ms)`);
+    try {
+      const response = await fetchApi<PapersResponse>(
+        `/api/v1/research-papers?${buildQuery().toString()}`
+      );
 
-    return {
-      papers: mappedPapers,
-      total: response.data.total,
-      page: response.data.page,
-      hasMore: response.data.hasMore,
-    };
-  } catch (error) {
-    console.error('Failed to fetch research papers:', error);
-    return {
-      papers: [],
-      total: 0,
-      page: 1,
-      hasMore: false,
-    };
-  }
+      const mapStart = performance.now();
+      const mappedPapers = response.data.papers.map(mapBackendPaper);
+      if (process.env.NODE_ENV === "development") {
+        const totalDuration = performance.now() - start;
+        const mapDuration = performance.now() - mapStart;
+        console.log(`[paperApi] getPapers complete in ${totalDuration.toFixed(2)}ms (mapping took ${mapDuration.toFixed(2)}ms)`);
+      }
+
+      const result: GetPapersResult = {
+        papers: mappedPapers,
+        total: response.data.total,
+        page: response.data.page,
+        hasMore: response.data.hasMore,
+      };
+
+      setCachedPapers(params, result);
+      return result;
+    } catch (error) {
+      console.error('Failed to fetch research papers:', error);
+      throw error;
+    }
+  })();
+
+  setInFlight(params, fetchPromise);
+  return fetchPromise;
 }
 
 export async function searchPapers(query: string): Promise<Paper[]> {

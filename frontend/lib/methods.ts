@@ -88,7 +88,52 @@ export async function getMethods(params: GetMethodsParams = {}): Promise<GetMeth
   return response.data;
 }
 
+// ─── In-memory cache with TTL ─────────────────────────────────────────────────
+const methodCache = new Map<string, { data: MethodDetail; time: number }>();
+const methodInFlight = new Map<string, Promise<MethodDetail>>();
+const METHOD_CACHE_TTL = 300_000; // 5 minutes
+
+function getCachedMethod(slug: string): Promise<MethodDetail> | undefined {
+  const inflight = methodInFlight.get(slug);
+  if (inflight) return inflight;
+
+  const entry = methodCache.get(slug);
+  if (entry && Date.now() - entry.time < METHOD_CACHE_TTL) {
+    return Promise.resolve(entry.data);
+  }
+  if (entry) methodCache.delete(slug);
+  return undefined;
+}
+
+function setCachedMethod(slug: string, data: MethodDetail) {
+  methodCache.set(slug, { data, time: Date.now() });
+  methodInFlight.delete(slug);
+  if (methodCache.size > 50) {
+    const oldest = methodCache.entries().next().value;
+    if (oldest) methodCache.delete(oldest[0]);
+  }
+}
+
 export async function getMethodBySlug(slug: string): Promise<MethodDetail> {
-  const response = await fetchApi<GetMethodBySlugResponse>(`/api/v1/methods/${encodeURIComponent(slug)}`);
-  return response.data;
+  const cached = getCachedMethod(slug);
+  if (cached) return cached;
+
+  const fetchPromise = (async () => {
+    try {
+      const response = await fetchApi<GetMethodBySlugResponse>(`/api/v1/methods/${encodeURIComponent(slug)}`);
+      const data = response.data;
+      setCachedMethod(slug, data);
+      return data;
+    } catch (error) {
+      console.error(`Failed to fetch method "${slug}":`, error);
+      throw error;
+    }
+  })();
+
+  methodInFlight.set(slug, fetchPromise);
+  fetchPromise.finally(() => {
+    if (methodInFlight.get(slug) === fetchPromise) methodInFlight.delete(slug);
+  });
+
+  return fetchPromise;
 }
