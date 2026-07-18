@@ -218,7 +218,6 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
         `/api/v1/research-papers?${buildQuery().toString()}`
       );
 
-<<<<<<< HEAD
       const mapStart = performance.now();
       const mappedPapers = response.data.papers.map(mapBackendPaper);
       if (process.env.NODE_ENV === "development") {
@@ -243,20 +242,7 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
   })();
 
   setInFlight(params, fetchPromise);
-  return fetchPromise;
-=======
-    return {
-      papers: mappedPapers,
-      total: response.data.total,
-      page: response.data.page,
-      hasMore: response.data.hasMore,
-    };
-  } catch (error) {
-    console.error('Failed to fetch research papers:', error);
-    throw error;
-  }
->>>>>>> origin/main
-}
+  return fetchPromise;}
 
 export async function searchPapers(query: string): Promise<Paper[]> {
   if (!query.trim()) return [];
