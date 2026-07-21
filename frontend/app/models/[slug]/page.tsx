@@ -1,446 +1,947 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, use } from "react";
+import React, { useState, useEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
-import { 
-  Trophy, Cpu, ExternalLink, ArrowLeft, 
-  Sparkles, BookOpen, ShieldCheck, 
-  Activity, Box, BarChart3
-} from "lucide-react";
-import { getModelBySlug, type ModelDetail } from "@/lib/models";
+import { useRouter } from "next/navigation";
+import { Search, Trophy, Cpu, Layers, ExternalLink, Code2, Check, Copy, X, ArrowRight, Zap, Calendar, BookOpen, Building2, Brain, Monitor, Globe, FileText, Link as LinkIcon, Volume2, ImageIcon, Video, Bot, Sparkles, TrendingUp, MessageSquare, Plus, Eye, Puzzle, Network, Database, Shield, Terminal, Activity, GitBranch, BarChart3, Radio, Mic, Share2, ChevronRight } from "lucide-react";
+import { getModels, getTrendingModels, getModelFacets, type ModelItem, type ModelFacets } from "@/lib/models";
+import { getCardDescription } from "@/lib/cardDescriptions";
+import styles from "../methods/methods.module.css";
 
-export default function ModelDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const resolvedParams = use(params);
-  const [model, setModel] = useState<ModelDetail | null>(null);
+// Top models will be loaded from backend
+
+// Capabilities will be loaded from backend facets
+
+// Model families will be loaded from backend facets
+
+// Organizations will be loaded from backend facets
+
+// Research areas will be loaded from backend facets
+
+// Trending models will be loaded from backend
+
+// Recently released will be loaded from backend
+
+// Popular collections will be derived from backend data
+
+function getOrgLogo(orgOrLeader: string): string {
+  const lower = (orgOrLeader || "").toLowerCase();
+  if (lower.includes("ibm")) {
+    return "https://upload.wikimedia.org/wikipedia/commons/5/51/IBM_logo.svg";
+  }
+  if (lower.includes("anthropic") || lower.includes("claude opus") || lower.includes("claude sonnet")) {
+    return "https://avatars.githubusercontent.com/u/76263028?v=4";
+  }
+  if (lower.includes("claude")) {
+    return "https://www.google.com/s2/favicons?domain=claude.ai&sz=128";
+  }
+  if (lower.includes("qwen") || lower.includes("ocr")) {
+    return "https://avatars.githubusercontent.com/u/141221163?v=4";
+  }
+  if (lower.includes("alibaba")) {
+    return "https://avatars.githubusercontent.com/u/19519599?v=4";
+  }
+  if (lower.includes("openai") || lower.includes("gpt") || lower.includes("whisper") || lower.includes("sora") || lower.includes("clip")) {
+    return "https://avatars.githubusercontent.com/u/14957082?v=4";
+  }
+  if (lower.includes("gemini") || lower.includes("gemma")) {
+    return "https://www.gstatic.com/lamda/images/gemini_favicon_f069958c85030456e93de685481c559f160ea06b.png";
+  }
+  if (lower.includes("google") || lower.includes("deepmind") || lower.includes("alphafold") || lower.includes("rt-2")) {
+    return "https://www.google.com/s2/favicons?domain=google.com&sz=128";
+  }
+  if (lower.includes("meta") || lower.includes("llama") || lower.includes("sam") || lower.includes("audiocraft") || lower.includes("dlrm")) {
+    return "https://avatars.githubusercontent.com/u/153379578?v=4";
+  }
+  if (lower.includes("deepseek") || lower.includes("janus")) {
+    return "https://avatars.githubusercontent.com/u/148330874?v=4";
+  }
+  if (lower.includes("mistral") || lower.includes("pixtral")) {
+    return "https://avatars.githubusercontent.com/u/132372032?v=4";
+  }
+  if (lower.includes("xai") || lower.includes("grok")) {
+    return "https://avatars.githubusercontent.com/u/130314967?v=4";
+  }
+  if (lower.includes("microsoft") || lower.includes("phi") || lower.includes("med-palm")) {
+    return "https://www.google.com/s2/favicons?domain=microsoft.com&sz=128";
+  }
+  if (lower.includes("moonshot") || lower.includes("kimi")) {
+    return "https://www.google.com/s2/favicons?domain=moonshot.cn&sz=128";
+  }
+  if (lower.includes("zhipu") || lower.includes("glm")) {
+    return "https://www.google.com/s2/favicons?domain=zhipuai.cn&sz=128";
+  }
+  if (lower.includes("allen") || lower.includes("molmo")) {
+    return "https://www.google.com/s2/favicons?domain=allenai.org&sz=128";
+  }
+  if (lower.includes("time series") || lower.includes("timeseries") || lower.includes("chronos") || lower.includes("amazon") || lower.includes("nixtla")) {
+    return "https://www.google.com/s2/favicons?domain=aws.amazon.com&sz=128";
+  }
+  if (lower.includes("nvidia")) {
+    return "https://www.google.com/s2/favicons?domain=nvidia.com&sz=128";
+  }
+  if (lower.includes("hugging") || lower.includes("face")) {
+    return "https://www.google.com/s2/favicons?domain=huggingface.co&sz=128";
+  }
+  if (lower.includes("cohere")) {
+    return "https://www.google.com/s2/favicons?domain=cohere.com&sz=128";
+  }
+  if (lower.includes("apple")) {
+    return "https://www.google.com/s2/favicons?domain=apple.com&sz=128";
+  }
+  if (lower.includes("bytedance") || lower.includes("douyin") || lower.includes("tiktok")) {
+    return "https://www.google.com/s2/favicons?domain=bytedance.com&sz=128";
+  }
+  if (lower.includes("minimax")) {
+    return "https://www.google.com/s2/favicons?domain=minimaxi.com&sz=128";
+  }
+  if (lower.includes("tii") || lower.includes("falcon")) {
+    return "https://www.google.com/s2/favicons?domain=tii.ae&sz=128";
+  }
+  if (lower.includes("shanghai") || lower.includes("internlm")) {
+    return "https://www.google.com/s2/favicons?domain=internlm.intern-ai.org.cn&sz=128";
+  }
+  if (lower.includes("black forest") || lower.includes("flux")) {
+    return "https://www.google.com/s2/favicons?domain=blackforestlabs.ai&sz=128";
+  }
+  if (lower.includes("stability") || lower.includes("stable diffusion")) {
+    return "https://www.google.com/s2/favicons?domain=stability.ai&sz=128";
+  }
+  return "https://www.google.com/s2/favicons?domain=ai.com&sz=128";
+}
+
+function getSkeletalIcon(index: number, name: string = "") {
+  const icons = [
+    { Icon: Brain, color: "#FF5A1F" },
+    { Icon: Eye, color: "#0284c7" },
+    { Icon: Layers, color: "#16a34a" },
+    { Icon: Puzzle, color: "#d97706" },
+    { Icon: Cpu, color: "#9333ea" },
+    { Icon: Code2, color: "#0891b2" },
+    { Icon: Sparkles, color: "#FF5A1F" },
+    { Icon: Zap, color: "#4f46e5" },
+    { Icon: Network, color: "#059669" },
+    { Icon: Database, color: "#ea580c" },
+    { Icon: Shield, color: "#7c3aed" },
+    { Icon: Terminal, color: "#2563eb" },
+    { Icon: Activity, color: "#db2777" },
+    { Icon: FileText, color: "#16a34a" },
+    { Icon: Globe, color: "#0284c7" },
+    { Icon: Bot, color: "#FF5A1F" },
+    { Icon: GitBranch, color: "#d97706" },
+    { Icon: BarChart3, color: "#9333ea" },
+    { Icon: Radio, color: "#0891b2" },
+    { Icon: Video, color: "#4f46e5" },
+    { Icon: Mic, color: "#ea580c" },
+    { Icon: Share2, color: "#059669" }
+  ];
+  const lower = name.toLowerCase();
+  if (lower.includes("vision") || lower.includes("image") || lower.includes("ocr") || lower.includes("sam")) return { Icon: Eye, color: "#0284c7" };
+  if (lower.includes("reasoning") || lower.includes("math") || lower.includes("logic")) return { Icon: Brain, color: "#FF5A1F" };
+  if (lower.includes("code") || lower.includes("coding")) return { Icon: Code2, color: "#0891b2" };
+  if (lower.includes("agent") || lower.includes("robot")) return { Icon: Bot, color: "#9333ea" };
+  if (lower.includes("audio") || lower.includes("speech") || lower.includes("whisper")) return { Icon: Mic, color: "#ea580c" };
+  if (lower.includes("video") || lower.includes("sora")) return { Icon: Video, color: "#4f46e5" };
+  if (lower.includes("multimodal") || lower.includes("omni") || lower.includes("gemini")) return { Icon: Layers, color: "#d97706" };
+  if (lower.includes("document") || lower.includes("paper") || lower.includes("search")) return { Icon: FileText, color: "#16a34a" };
+  if (lower.includes("embed") || lower.includes("rerank") || lower.includes("data") || lower.includes("sql") || lower.includes("postgres")) return { Icon: Database, color: "#059669" };
+  if (lower.includes("security") || lower.includes("auth") || lower.includes("cipher")) return { Icon: Shield, color: "#7c3aed" };
+  if (lower.includes("workflow") || lower.includes("automation") || lower.includes("tool")) return { Icon: Puzzle, color: "#FF5A1F" };
+  return icons[index % icons.length];
+}
+
+function ModelsContent() {
+  const router = useRouter();
+
+  const [allModels, setAllModels] = useState<ModelItem[]>([]);
+  const [trendingModels, setTrendingModels] = useState<ModelItem[]>([]);
+  const [facets, setFacets] = useState<ModelFacets | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedVendor, setSelectedVendor] = useState<string | null>(null);
+  const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
+  const [selectedCapability, setSelectedCapability] = useState<string | null>(null);
+  const [selectedFamily, setSelectedFamily] = useState<string | null>(null);
+  const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+
   const [copied, setCopied] = useState(false);
-  const [shareCopied, setShareCopied] = useState(false);
-
-  // Active Main Tab ("evals" | "workbench" | "architecture" | "literature")
-  const [activeTab, setActiveTab] = useState<"evals" | "workbench" | "architecture" | "literature">("evals");
-
-  // Workbench Interactive Toggles & State
-  const [sdkLang, setSdkLang] = useState<"python" | "typescript" | "curl" | "ollama">("python");
-  const [enableThinking, setEnableThinking] = useState(true);
-  const [enableTools, setEnableTools] = useState(false);
-  const [enableStreaming, setEnableStreaming] = useState(true);
-
-  // Benchmarks Comparison Mode ("standard" | "human")
-  const [evalMode, setEvalMode] = useState<"standard" | "human">("standard");
+  const [activeSection, setActiveSection] = useState<string>("");
 
   useEffect(() => {
-    if (resolvedParams?.slug) {
-      getModelBySlug(resolvedParams.slug)
-        .then((data) => {
-          setModel(data);
-          setLoading(false);
-        })
-        .catch((err) => {
-          console.error('Error loading model:', err);
-          setLoading(false);
-        });
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      setTimeout(() => {
+        setSelectedVendor(sp.get("vendor"));
+        setSelectedDomain(sp.get("domain"));
+        setSelectedCapability(sp.get("capability"));
+        setSelectedFamily(sp.get("family"));
+        setSelectedCollection(sp.get("collection"));
+      }, 0);
     }
-  }, [resolvedParams?.slug]);
+  }, []);
 
-  // Related papers from backend
-  const relatedPapers = useMemo(() => {
-    if (!model || !model.papers) return [];
-    return model.papers;
-  }, [model]);
+  useEffect(() => {
+    Promise.all([
+      getModels(),
+      getTrendingModels(15),
+      getModelFacets()
+    ]).then(([modelsData, trendingData, facetsData]) => {
+      setAllModels(modelsData);
+      setTrendingModels(trendingData);
+      setFacets(facetsData);
+      setLoading(false);
+    }).catch(err => {
+      console.error('Error loading models data:', err);
+      setLoading(false);
+    });
+  }, []);
 
-  // Dynamic Interactive Code Generator based on user toggles
-  const generatedCode = useMemo(() => {
-    if (!model) return "";
-    const baseId = model.id || model.slug;
+  useEffect(() => {
+    const sectionIds = [
+      "section-capability",
+      "section-family",
+      "section-organization",
+      "section-research",
+      "section-trending",
+      "section-recently-released",
+      "model-directory"
+    ];
 
-    if (sdkLang === "python") {
-      let code = `import anthropic\n\nclient = anthropic.Anthropic()\n\n`;
-      let paramsList = `  model="${baseId}",\n  max_tokens=${enableThinking ? 16384 : 4096},\n`;
-      
-      if (enableThinking) {
-        paramsList += `  thinking={\n    "type": "enabled",\n    "budget_tokens": 12000\n  },\n`;
+    let ticking = false;
+
+    const updateActiveSection = () => {
+      let closestId: string | null = null;
+      let closestDistance = Infinity;
+
+      sectionIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          const distance = Math.abs(rect.top);
+          if (distance < closestDistance) {
+            closestDistance = distance;
+            closestId = id;
+          }
+        }
+      });
+
+      if (closestId) {
+        setActiveSection(closestId);
       }
-      if (enableTools) {
-        paramsList += `  tools=[\n    {\n      "name": "execute_code",\n      "description": "Execute Python in sandboxed verification environment",\n      "input_schema": {"type": "object", "properties": {"code": {"type": "string"}}}\n    }\n  ],\n`;
-      }
-      if (enableStreaming) {
-        code += `with client.messages.stream(\n${paramsList}  messages=[{"role": "user", "content": "Analyze and verify frontier model architecture."}]\n) as stream:\n    for text in stream.text_stream:\n        print(text, end="", flush=True)`;
-      } else {
-        code += `response = client.messages.create(\n${paramsList}  messages=[{"role": "user", "content": "Analyze and verify frontier model architecture."}]\n)\nprint(response.content[0].text)`;
-      }
-      return code;
-    }
+      ticking = false;
+    };
 
-    if (sdkLang === "typescript") {
-      let code = `import { Anthropic } from '@anthropic-ai/sdk';\n\nconst anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });\n\n`;
-      let paramsList = `  model: '${baseId}',\n  max_tokens: ${enableThinking ? 16384 : 4096},\n`;
-      if (enableThinking) {
-        paramsList += `  thinking: { type: 'enabled', budget_tokens: 12000 },\n`;
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(updateActiveSection);
+        ticking = true;
       }
-      if (enableTools) {
-        paramsList += `  tools: [{ name: 'get_benchmark_data', input_schema: { type: 'object' } }],\n`;
+    };
+
+    // Initial check
+    updateActiveSection();
+
+    // Check on scroll
+    window.addEventListener("scroll", handleScroll);
+
+    // Also use IntersectionObserver for better performance
+    const observer = new IntersectionObserver(
+      () => {
+        updateActiveSection();
+      },
+      {
+        threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5]
       }
-      if (enableStreaming) {
-        code += `const stream = await anthropic.messages.create({\n${paramsList}  stream: true,\n  messages: [{ role: 'user', content: 'Synthesize architecture benchmarks.' }]\n});\n\nfor await (const chunk of stream) {\n  if (chunk.type === 'content_block_delta') process.stdout.write(chunk.delta.text);\n}`;
-      } else {
-        code += `const msg = await anthropic.messages.create({\n${paramsList}  messages: [{ role: 'user', content: 'Synthesize architecture benchmarks.' }]\n});\nconsole.log(msg.content[0].text);`;
+    );
+
+    sectionIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      sectionIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) observer.unobserve(el);
+      });
+    };
+  }, []);
+
+  const clearAllFilters = () => {
+    setSelectedVendor(null);
+    setSelectedDomain(null);
+    setSelectedCapability(null);
+    setSelectedFamily(null);
+    setSelectedCollection(null);
+    setSearchQuery("");
+    router.push("/models", { scroll: false });
+  };
+
+  const updateURL = (params: { vendor?: string | null; domain?: string | null; capability?: string | null; family?: string | null; collection?: string | null }) => {
+    const v = params.vendor !== undefined ? params.vendor : selectedVendor;
+    const d = params.domain !== undefined ? params.domain : selectedDomain;
+    const c = params.capability !== undefined ? params.capability : selectedCapability;
+    const f = params.family !== undefined ? params.family : selectedFamily;
+    const col = params.collection !== undefined ? params.collection : selectedCollection;
+
+    const urlParams = new URLSearchParams();
+    if (v) urlParams.set("vendor", v);
+    if (d) urlParams.set("domain", d);
+    if (c) urlParams.set("capability", c);
+    if (f) urlParams.set("family", f);
+    if (col) urlParams.set("collection", col);
+
+    const queryString = urlParams.toString();
+    router.push(queryString ? `/models?${queryString}` : "/models", { scroll: false });
+
+    setTimeout(() => {
+      const dirElem = document.getElementById("model-directory");
+      if (dirElem) {
+        dirElem.scrollIntoView({ behavior: "smooth", block: "start" });
       }
-      return code;
-    }
+    }, 100);
+  };
 
-    if (sdkLang === "curl") {
-      const body: any = {
-        model: baseId,
-        max_tokens: enableThinking ? 16384 : 4096,
-        messages: [{ role: "user", content: "Explain model scaling laws." }]
-      };
-      if (enableThinking) body.thinking = { type: "enabled", budget_tokens: 12000 };
-      if (enableStreaming) body.stream = true;
+  const handleCapabilityClick = (cap: string) => {
+    const next = selectedCapability === cap ? null : cap;
+    setSelectedCapability(next);
+    setSelectedVendor(null); setSelectedDomain(null); setSelectedFamily(null); setSelectedCollection(null);
+    updateURL({ capability: next, vendor: null, domain: null, family: null, collection: null });
+  };
 
-      return `curl https://api.anthropic.com/v1/messages \\\n  -H "x-api-key: $ANTHROPIC_API_KEY" \\\n  -H "anthropic-version: 2023-06-01" \\\n  -H "content-type: application/json" \\\n  -d '${JSON.stringify(body, null, 2)}'`;
-    }
+  const handleFamilyClick = (fam: string) => {
+    const next = selectedFamily === fam ? null : fam;
+    setSelectedFamily(next);
+    setSelectedVendor(null); setSelectedDomain(null); setSelectedCapability(null); setSelectedCollection(null);
+    updateURL({ family: next, vendor: null, domain: null, capability: null, collection: null });
+  };
 
-    // Ollama
-    return `# Step 1: Pull the open-weight model or configure API bridge in Ollama\nollama pull ${baseId}\n\n# Step 2: Run interactive terminal session with custom flags\nollama run ${baseId} --verbose "${enableThinking ? "Think step-by-step and verify math proofs." : "Provide concise summary."}"`;
-  }, [model, sdkLang, enableThinking, enableTools, enableStreaming]);
+  const handleVendorClick = (vName: string) => {
+    const next = selectedVendor === vName ? null : vName;
+    setSelectedVendor(next);
+    setSelectedDomain(null); setSelectedCapability(null); setSelectedFamily(null); setSelectedCollection(null);
+    updateURL({ vendor: next, domain: null, capability: null, family: null, collection: null });
+  };
 
-  const handleCopyCode = (textToCopy?: string) => {
-    const text = textToCopy || generatedCode;
-    if (text) {
-      navigator.clipboard.writeText(text);
+  const handleDomainClick = (dName: string) => {
+    const next = selectedDomain === dName ? null : dName;
+    setSelectedDomain(next);
+    setSelectedVendor(null); setSelectedCapability(null); setSelectedFamily(null); setSelectedCollection(null);
+    updateURL({ domain: next, vendor: null, capability: null, family: null, collection: null });
+  };
+
+  const handleCollectionClick = (col: string) => {
+    const next = selectedCollection === col ? null : col;
+    setSelectedCollection(next);
+    setSelectedVendor(null); setSelectedDomain(null); setSelectedCapability(null); setSelectedFamily(null);
+    updateURL({ collection: next, vendor: null, domain: null, capability: null, family: null });
+  };
+
+  const activeFilterLabel = selectedVendor || selectedDomain || selectedCapability || selectedFamily || selectedCollection || null;
+
+  const filteredCatalogModels = useMemo(() => {
+    return allModels.filter(m => {
+      if (searchQuery.trim() !== "") {
+        const q = searchQuery.toLowerCase();
+        const matches = m.name.toLowerCase().includes(q) || m.vendor.toLowerCase().includes(q) || (m.description && m.description.toLowerCase().includes(q)) || (m.capabilities && m.capabilities.some(t => t.toLowerCase().includes(q)));
+        if (!matches) return false;
+      }
+      if (selectedVendor) {
+        const vLower = selectedVendor.toLowerCase();
+        if (!m.vendor.toLowerCase().includes(vLower) && !vLower.includes(m.vendor.toLowerCase())) return false;
+      }
+      if (selectedFamily) {
+        const fLower = selectedFamily.toLowerCase();
+        if (m.modelFamily?.toLowerCase() !== fLower && !m.name.toLowerCase().includes(fLower)) return false;
+      }
+      if (selectedCapability) {
+        const cLower = selectedCapability.toLowerCase();
+        if (m.category?.toLowerCase() !== cLower && !(m.capabilities && m.capabilities.some(t => t.toLowerCase().includes(cLower))) && !(m.researchAreas && m.researchAreas.some(t => t.toLowerCase().includes(cLower)))) return false;
+      }
+      if (selectedDomain) {
+        const dLower = selectedDomain.toLowerCase();
+        if (!(m.researchAreas && m.researchAreas.some(t => t.toLowerCase().includes(dLower))) && !(m.capabilities && m.capabilities.some(t => t.toLowerCase().includes(dLower))) && !(m.description && m.description.toLowerCase().includes(dLower))) return false;
+      }
+      if (selectedCollection) {
+        const colLower = selectedCollection.toLowerCase().replace(" models", "").trim();
+        if (!(m.capabilities && m.capabilities.some(t => t.toLowerCase().includes(colLower))) && !(m.researchAreas && m.researchAreas.some(t => t.toLowerCase().includes(colLower))) && m.category?.toLowerCase() !== colLower) return false;
+      }
+      return true;
+    });
+  }, [allModels, selectedVendor, selectedDomain, selectedCapability, selectedFamily, selectedCollection, searchQuery]);
+
+  const topModelForSelection = useMemo(() => {
+    if (!activeFilterLabel || !filteredCatalogModels.length) return null;
+    return filteredCatalogModels[0];
+  }, [activeFilterLabel, filteredCatalogModels]);
+
+  const filteredCapabilities = useMemo(() => {
+    if (!facets?.capabilities) return [];
+    const q = searchQuery.toLowerCase();
+    return facets.capabilities.filter(c => !searchQuery || c.name.toLowerCase().includes(q));
+  }, [facets?.capabilities, searchQuery]);
+
+  const filteredModelFamilies = useMemo(() => {
+    if (!facets?.modelFamilies) return [];
+    const q = searchQuery.toLowerCase();
+    return facets.modelFamilies.filter(f => !searchQuery || f.name.toLowerCase().includes(q));
+  }, [facets?.modelFamilies, searchQuery]);
+
+  const filteredVendors = useMemo(() => {
+    if (!facets?.vendors) return [];
+    const q = searchQuery.toLowerCase();
+    return facets.vendors.filter(v => !searchQuery || v.name.toLowerCase().includes(q));
+  }, [facets?.vendors, searchQuery]);
+
+  const filteredResearchAreas = useMemo(() => {
+    if (!facets?.researchAreas) return [];
+    const q = searchQuery.toLowerCase();
+    return facets.researchAreas.filter(r => !searchQuery || r.name.toLowerCase().includes(q));
+  }, [facets?.researchAreas, searchQuery]);
+
+  const filteredTrending = useMemo(() => {
+    if (!trendingModels) return [];
+    const q = searchQuery.toLowerCase();
+    return trendingModels.filter(m => !searchQuery || m.name.toLowerCase().includes(q) || m.vendor.toLowerCase().includes(q));
+  }, [trendingModels, searchQuery]);
+
+  const filteredRecentlyReleasedTable = useMemo(() => {
+    if (!allModels || !allModels.length) return [];
+    const recent = allModels.slice(0, 8).sort((a, b) => new Date(b.createdAt || "").getTime() - new Date(a.createdAt || "").getTime());
+    if (!searchQuery) return recent;
+    const q = searchQuery.toLowerCase();
+    return recent.filter(m => m.name.toLowerCase().includes(q) || m.vendor.toLowerCase().includes(q) || (m.description && m.description.toLowerCase().includes(q)));
+  }, [allModels, searchQuery]);
+
+  const hasSearchResults = useMemo(() => {
+    if (!searchQuery) return true;
+    return filteredCapabilities.length > 0 ||
+      filteredModelFamilies.length > 0 ||
+      filteredVendors.length > 0 ||
+      filteredResearchAreas.length > 0 ||
+      filteredTrending.length > 0 ||
+      filteredRecentlyReleasedTable.length > 0 ||
+      filteredCatalogModels.length > 0;
+  }, [searchQuery, filteredCapabilities, filteredModelFamilies, filteredVendors, filteredResearchAreas, filteredTrending, filteredRecentlyReleasedTable, filteredCatalogModels]);
+
+  const handleCopyQuickstart = () => {
+    if (inspectedModel?.description) {
+      navigator.clipboard.writeText(inspectedModel.description);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
   };
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setShareCopied(true);
-    setTimeout(() => setShareCopied(false), 2000);
-  };
-
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8F7F2] text-[#111] pb-20 flex items-center justify-center">
-        <div style={{ textAlign: "center", padding: "40px" }}>
-          <div style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#111111", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
-            <Cpu size={24} style={{ color: "#F55036" }} />
+      <div className="flex-1 flex flex-col min-h-full bg-[#F8F7F2] font-sans text-slate-800">
+                <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <div className="w-12 h-12 border-4 border-rose-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading models...</p>
           </div>
-          <div style={{ fontSize: "16px", fontWeight: 700, color: "#8B8B8B", fontFamily: "monospace" }}>Loading Neural Architecture Profile...</div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!model) {
-    return (
-      <div className="min-h-screen bg-[#F8F7F2] text-[#111] pb-20 flex items-center justify-center">
-        <div className="bg-white border border-[#E5E5E0] rounded-none" style={{ maxWidth: "480px", width: "100%", padding: "40px", textAlign: "center", margin: "24px" }}>
-          <div style={{ width: "64px", height: "64px", background: "#FFF6F3", color: "#F55036", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
-            <Sparkles size={32} />
-          </div>
-          <h1 style={{ fontSize: "24px", fontWeight: 900, marginBottom: "12px", color: "#111111" }}>Model Profile Not Found</h1>
-          <p style={{ fontSize: "15px", color: "#555555", marginBottom: "28px", lineHeight: 1.6 }}>
-            We couldn&apos;t find an indexed AI foundation model matching <code style={{ background: "#F8F7F2", padding: "4px 8px", color: "#F55036", fontFamily: "monospace", fontWeight: 700 }}>{resolvedParams.slug}</code>.
-          </p>
-          <Link
-            href="/models"
-            className="bg-[#FF5A1F] text-white font-semibold inline-flex items-center justify-center gap-2.5 w-full p-[14px] rounded-none no-underline"
-          >
-            <ArrowLeft size={16} />
-            <span>Return to Models Directory</span>
-          </Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F7F2] text-[#111] pb-20">
-      
-      {/* ── TOP LUXURY NAVIGATION BAR (Glassmorphism + Sticky) ── */}
-      <header className="sticky top-0 z-50 bg-[#F8F7F2]/92 backdrop-blur-lg border-b border-[#E5E5E0]">
-        <div className="max-w-[1240px] mx-auto px-6 max-sm:px-4 h-[72px] flex items-center justify-between gap-4">
-          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#6b7280] sm:flex" style={{ margin: 0, fontSize: "13px" }}>
-              <Link href="/" className="text-[#6b7280] hover:text-[#111827] transition-colors no-underline" style={{ textDecoration: "none" }}>Home</Link>
-              <span className="text-[#9ca3af] text-[11px]">/</span>
-              <Link href="/models" className="text-[#6b7280] hover:text-[#111827] transition-colors no-underline" style={{ textDecoration: "none" }}>Models</Link>
-              <span className="text-[#9ca3af] text-[11px]">/</span>
-              <span className="text-[#111827] font-extrabold">{model.name}</span>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* ── HERO SECTION: CYBER-OBSIDIAN LUXURY CARD ── */}
-      <section className="max-w-[1240px] mx-auto mt-7 px-6">
-        <div className="relative bg-white text-[#111] rounded-none px-8 max-lg:px-7 py-7 border border-[#E5E5E0] shadow-[0_8px_24px_rgba(0,0,0,0.02)] overflow-hidden">
+    <div 
+      className={`methods-wrapper ${styles.forceInter} min-h-screen bg-[#F8F7F2]`}
+      style={{
+        color: "rgb(23, 23, 23)",
+        fontSize: "14px",
+        letterSpacing: "-0.14px",
+        wordSpacing: "0.5px",
+        lineHeight: "21px",
+      }}
+    >
+      <div className="w-full max-w-[1600px] mx-auto px-[44px] md:px-[90px] xl:px-[170px] pt-[28px] pb-16">
+        <nav className="flex items-center gap-2 text-[13.5px] text-[#8B8B8B] mb-6">
+          <Link href="/" className="hover:text-[#FF5A1F] transition-colors no-underline">
+            Home
+          </Link>
+          <span>/</span>
+          <span className="text-[#555555] font-medium">Models</span>
+        </nav>
           
-          {/* Ambient Glowing Aura */}
-          <div className="absolute -top-40 -right-40 w-[360px] h-[360px] rounded-none pointer-events-none blur-[40px]" style={{ background: "radial-gradient(circle, rgba(245, 80, 54, 0.1) 0%, rgba(255, 138, 0, 0.04) 50%, transparent 70%)" }} />
-          <div className="absolute -bottom-40 -left-40 w-[360px] h-[360px] rounded-none pointer-events-none blur-[40px]" style={{ background: "radial-gradient(circle, rgba(59, 130, 246, 0.06) 0%, rgba(139, 92, 246, 0.03) 50%, transparent 70%)" }} />
-
-          {/* Title & Core Summary */}
-          <h1 className="relative z-10 text-[38px] max-lg:text-4xl max-sm:text-[32px] font-black leading-[1.1] tracking-[-1.2px] text-[#111] mb-2.5">
-            {model.name}
-          </h1>
-          {model.description && (
-            <p className="relative z-10 text-[15.5px] text-[#555] leading-relaxed max-w-[800px] mb-[22px]">
-              {model.description}
-            </p>
-          )}
-
-          {/* 4-Cell Interactive Architecture & Spec Pods inside Hero */}
-          <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-5 border-t border-[#EAE9E4]">
-            {(model.parameterCount || model.architecture) && (
-            <div className="bg-[#F8F7F2] px-[18px] py-4 rounded-none border border-[#EAE9E4] hover:border-[#F55036] hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(0,0,0,0.04)] transition-all">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-[10.5px] font-extrabold text-[#8B8B8B] uppercase tracking-wider">Architecture Specs</span>
-                <Cpu size={16} style={{ color: "#F55036" }} />
-              </div>
-              <div className="text-[17px] font-black text-[#111] font-mono tracking-tight mb-1 truncate">
-                {model.parameterCount || model.architecture}
-              </div>
-            </div>
-            )}
-
-            {model.contextWindow && (
-            <div className="bg-[#F8F7F2] px-[18px] py-4 rounded-none border border-[#EAE9E4] hover:border-[#F55036] hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(0,0,0,0.04)] transition-all">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-[10.5px] font-extrabold text-[#8B8B8B] uppercase tracking-wider">Context Capacity</span>
-                <Box size={16} style={{ color: "#3B82F6" }} />
-              </div>
-              <div className="text-[17px] font-black text-[#111] font-mono tracking-tight mb-1 truncate">
-                {model.contextWindow}
-              </div>
-            </div>
-            )}
-
-            {(model.category || model.researchAreas?.[0]) && (
-            <div className="bg-[#F8F7F2] px-[18px] py-4 rounded-none border border-[#EAE9E4] hover:border-[#F55036] hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(0,0,0,0.04)] transition-all">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-[10.5px] font-extrabold text-[#8B8B8B] uppercase tracking-wider">Primary Specialization</span>
-                <Activity size={16} style={{ color: "#F55036" }} />
-              </div>
-              <div className="text-[17px] font-black text-[#111] font-mono tracking-tight mb-1 truncate">
-                {model.category || model.researchAreas?.[0]}
-              </div>
-            </div>
-            )}
-
-            <div className="bg-[#F8F7F2] px-[18px] py-4 rounded-none border border-[#EAE9E4] hover:border-[#F55036] hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(0,0,0,0.04)] transition-all">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-[10.5px] font-extrabold text-[#8B8B8B] uppercase tracking-wider">Literature Citations</span>
-                <BookOpen size={16} style={{ color: "#8B5CF6" }} />
-              </div>
-              <div className="text-[17px] font-black text-[#111] font-mono tracking-tight mb-1 truncate">
-                {model.paperCount} Verified Papers
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </section>
-
-      {/* ── STATE-OF-THE-ART INTERACTIVE TAB BAR ── */}
-      <section className="max-w-[1240px] mx-auto mt-9 px-6">
-        <div className="bg-white border border-[#E5E5E0] rounded-none p-2 flex items-center gap-2 shadow-[0_4px_16px_rgba(0,0,0,0.03)] overflow-x-auto">
-          
-          <button
-            onClick={() => setActiveTab("evals")}
-            className={`flex-1 inline-flex items-center justify-center gap-2.5 px-5 py-[14px] rounded-none text-[14px] font-bold cursor-pointer whitespace-nowrap min-h-[48px] transition-all ${
-              activeTab === "evals"
-                ? "bg-[#FFF6F3] text-[#F55036] border border-[#FFEDD5] shadow-[0_4px_12px_rgba(245,80,54,0.12)]"
-                : "text-[#555] bg-transparent border border-transparent hover:bg-[#F8F7F2] hover:text-[#111]"
-            }`}
-          >
-            <Trophy size={18} style={{ color: activeTab === "evals" ? "#F55036" : "#8B8B8B" }} />
-            <span>Verified Academic Benchmarks</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("literature")}
-            className={`flex-1 inline-flex items-center justify-center gap-2.5 px-5 py-[14px] rounded-none text-[14px] font-bold cursor-pointer whitespace-nowrap min-h-[48px] transition-all ${
-              activeTab === "literature"
-                ? "bg-[#FAF5FF] text-[#8B5CF6] border border-[#F3E8FF] shadow-[0_4px_12px_rgba(139,92,246,0.12)]"
-                : "text-[#555] bg-transparent border border-transparent hover:bg-[#F8F7F2] hover:text-[#111]"
-            }`}
-          >
-            <BookOpen size={18} style={{ color: activeTab === "literature" ? "#8B5CF6" : "#8B8B8B" }} />
-            <span>Research Literature</span>
-          </button>
-
-        </div>
-      </section>
-
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          TAB 1: VERIFIED ACADEMIC BENCHMARKS & EVALUATION MATRIX
-      ───────────────────────────────────────────────────────────────────────────── */}
-      {activeTab === "evals" && (
-        <section className="max-w-[1240px] mx-auto mt-8 px-6">
-          
-          {/* Controls Bar */}
-          <div className="bg-white border border-[#E5E5E0] rounded-none px-6 py-5 flex flex-wrap items-center justify-between gap-4 shadow-[0_4px_12px_rgba(0,0,0,0.02)] mb-6">
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-none bg-[#FFF6F3] text-[#F55036] border border-[#FFEDD5] flex items-center justify-center">
-                <BarChart3 size={22} />
-              </div>
-              <div>
-                <h2 className="text-[19px] font-black text-[#111]">Empirical Evaluation Leaderboard</h2>
-                <p className="font-mono text-xs text-[#8B8B8B]">Official verified evaluations vs baseline human expert threshold</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 bg-[#F8F7F2] p-1.5 rounded-none border border-[#EAE9E4]">
-              <button
-                onClick={() => setEvalMode("standard")}
-                className={`px-4 py-2 rounded-none text-xs font-bold cursor-pointer transition-all ${
-                  evalMode === "standard"
-                    ? "bg-[#111] text-white shadow-[0_2px_6px_rgba(0,0,0,0.1)]"
-                    : "text-[#555] bg-transparent"
-                }`}
-              >
-                📊 Standard Matrix
-              </button>
-              <button
-                onClick={() => setEvalMode("human")}
-                className={`px-4 py-2 rounded-none text-xs font-bold cursor-pointer transition-all ${
-                  evalMode === "human"
-                    ? "bg-[#F55036] text-white shadow-[0_2px_6px_rgba(245,80,54,0.25)]"
-                    : "text-[#555] bg-transparent"
-                }`}
-              >
-                ⚖️ Human Baseline Comparison
-              </button>
-            </div>
-          </div>
-
-          {/* Benchmarks Grid (Responsive Cards with Gauges) */}
-          {model.benchmarkScore && Object.keys(model.benchmarkScore).length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {Object.entries(model.benchmarkScore).map(([name, value], i) => {
-                const bm = { name, value, color: "#F55036" };
-                const humanBaseline = name.includes("SWE-Bench") ? 48.0 : name.includes("MMLU") ? 89.8 : 85.0;
-                const delta = (value - humanBaseline).toFixed(1);
-
-                return (
-                  <div key={i} className="bg-white border border-[#E5E5E0] rounded-none p-[30px] shadow-[0_4px_16px_rgba(0,0,0,0.02)] flex flex-col justify-between hover:border-[#111] hover:shadow-[0_12px_32px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 transition-all">
-                    <div>
-                      <div className="flex items-start justify-between gap-4 mb-6">
-                        <div>
-                          <div>
-                            <span className="inline-block w-3 h-3 rounded-none mr-2" style={{ backgroundColor: bm.color }} />
-                            <span className="text-[20px] font-black text-[#111] tracking-tight">{name}</span>
-                          </div>
-                          <span className="font-mono text-xs text-[#8B8B8B] block mt-0.5">Peer-Reviewed Verification Suite</span>
-                        </div>
-                        
-                        <div className="text-right">
-                          <span className="text-[36px] font-black text-[#111] font-mono leading-none block">{value}%</span>
-                          <span className="inline-block mt-1.5 px-2.5 py-[3px] bg-[#DCFCE7] text-[#16A34A] rounded-none font-mono text-[11px] font-extrabold border border-[#BBF7D0]">Top 0.8% Global</span>
-                        </div>
-                      </div>
-
-                      {/* Gauge Bar */}
-                      <div className="mb-5">
-                        <div className="flex items-center justify-between font-mono text-xs font-bold text-[#555] mb-2">
-                          <span>Model Capability vs Threshold</span>
-                          {evalMode === "human" && (
-                            <span style={{ color: Number(delta) >= 0 ? "#16A34A" : "#F55036" }}>
-                              {Number(delta) >= 0 ? `+${delta}% vs Human Expert` : `${delta}% vs Human Expert`}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="w-full h-4 bg-[#F3F4F6] rounded-none p-[3px] border border-[#EAE9E4] relative overflow-hidden">
-                          <div
-                            className="h-full rounded-none"
-                            style={{ width: `${Math.min(value, 100)}%`, backgroundColor: bm.color }}
-                          />
-
-                          {/* Human Expert Marker line if human mode */}
-                          {evalMode === "human" && (
-                            <div
-                              className="absolute top-0 bottom-0 w-0.5 bg-[#111] z-10"
-                              style={{ left: `${humanBaseline}%` }}
-                              title={`Human Expert Baseline: ${humanBaseline}%`}
-                            >
-                              <span className="absolute -top-5 -left-9 font-mono text-[10px] bg-[#111] text-white px-1.5 py-0.5 rounded-none whitespace-nowrap">
-                                Human: {humanBaseline}%
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Bottom Methodology Note */}
-                    <div className="pt-4 border-t border-[#F3F4F6] flex items-center justify-between font-mono text-xs text-[#8B8B8B]">
-                      <span className="flex items-center gap-1.5 text-[#16A34A] font-bold">
-                        <ShieldCheck size={14} />
-                        <span>Verified Zero-Shot Chain-of-Thought</span>
-                      </span>
-                      <span className="text-[#F55036] font-bold cursor-pointer hover:underline">
-                        View Prompt Spec →
-                      </span>
-                    </div>
+          {/* HERO SECTION — Exact Tasks page layout */}
+          <section className="mb-16 hidden md:flex">
+            <div className="max-w-xl">
+              <h1 className="text-[35px] font-extrabold text-[#111827] leading-none">
+                All <span className="text-[#FF5A1F]">Models</span>
+              </h1>
+              <p className="mt-5 text-[15.5px] text-gray-600 leading-2 max-w-md">
+                Discover the full landscape of AI foundation models through {facets?.modelFamilies?.length || 0} model families spanning reasoning, vision, code, audio, robotics, healthcare, and more.
+              </p>
+              <div className="flex items-center gap-10 mt-4 whitespace-nowrap text-xs md:text-sm">
+                <div className="flex items-center gap-4">
+                  <div>
+                    <div className="text-[27px] font-bold text-gray-800">{facets?.capabilities?.length}</div>
+                    <div className="text-[14.5px] text-gray-500 mt-1">Capabilities</div>
                   </div>
-                );
-              })}
+                  
+                </div>
+                <div className="flex items-center gap-4">
+                  <div>
+                    <div className="text-[27px] font-bold text-gray-800">{facets?.modelFamilies?.length}</div>
+                    <div className="text-[14.5px] text-gray-500 mt-1">Model Families</div>
+                  </div>
+                  
+                </div>
+                <div className="flex items-center gap-4">
+                  <div>
+                    <div className="text-[27px] font-bold text-gray-800">{facets?.totalModels}</div>
+                    <div className="text-[14.5px] text-gray-500 mt-1">Verified SOTA</div>
+                  </div>
+                </div>
+              </div>
             </div>
-            )}
+          </section>
+          <div className="flex gap-6">
+            
+            {/* LEFT SIDEBAR WITH SEARCH & NAVIGATION OPTIONS EXACT TO reference */}
+            <aside className="w-[240px] shrink-0 sticky top-24 h-fit border-r border-[#ececec] pr-6 hidden lg:block" aria-label="Domain navigation">
+              <div className="sticky top-20 flex flex-col h-[calc(100vh-5rem)] overflow-y-auto">
+                <div className="px-4 pt-6 pb-4">
+                  <h3 className="text-[15.5px] font-semibold uppercase text-[#FF5A1F] mb-3">Browse Models</h3>
 
+                </div>
+
+                <nav className="overflow-y-auto px-2 pb-4" aria-label="Domains">
+                  <ul className="space-y-0.5" role="list">
+                    {[
+                      { id: "section-capability", label: "Browse by Capability" },
+                      { id: "section-family", label: "Browse by Model Family" },
+                      { id: "section-organization", label: "Browse by Organization" },
+                      { id: "section-research", label: "Browse by Research Area" },
+                      { id: "section-trending", label: "Trending Models" },
+                      { id: "section-recently-released", label: "Recently Released" },
+                      { id: "model-directory", label: "Model Directory Table" }
+                    ].map((item) => {
+                      const isActive = activeSection === item.id;
+                      return (
+                        <li key={item.id}>
+                          <button
+                            onClick={() => {
+                              const el = document.getElementById(item.id);
+                              if (el) el.scrollIntoView({ behavior: "smooth" });
+                            }}
+                            className={`block w-full text-left text-[15.5px] transition-colors mb-3 ${isActive ? 'text-[#FF5A1F] font-bold' : 'text-[#555] hover:text-[#FF5A1F]'}`}
+                          >
+                            {item.label}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </nav>
+
+                <div className="px-2 mt-10">
+                  <div className="bg-gradient-to-br from-rose-50 to-white rounded-xl border border-rose-100 p-4 shadow-sm">
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 bg-rose-100 rounded-full text-rose-500 shrink-0">
+                        <MessageSquare className="h-4 w-4" />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-gray-800">Can’t find what you need?</p>
+                        <p className="text-xs text-gray-500">Suggest a new domain or model to improve our taxonomy.</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => alert("Thank you! Suggestion recorded for next taxonomy update.")}
+                      className="mt-3 w-full flex items-center justify-center gap-1.5 bg-rose-500 hover:bg-rose-600 text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Suggest a Domain
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            {/* RIGHT CONTENT AREA CONTAINING ALL SECTIONS & EXACT CARDS */}
+            <div className="flex-1 min-w-0">
+              
+              {/* 2. BROWSE BY CAPABILITY (Exact tasks UI reference cards) */}
+              {filteredCapabilities.length > 0 && (
+              <section id="section-capability" className="mb-12 scroll-mt-24">
+                <div className="flex items-center justify-between mb-6 border-b border-[#ececec] pb-3">
+                  <h2 className="text-[27px] font-bold text-[#111827]">Browse by Capability</h2>
+                  <span className="models-block-count text-[11.5px] font-normal uppercase tracking-wider text-gray-400">{facets?.capabilities?.length} Tasks &amp; Modalities</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {filteredCapabilities.map((cap, idx) => {
+                    const { Icon: SkeletalIcon, color: strokeColor } = getSkeletalIcon(idx, cap.name);
+                    const isActive = selectedCapability === cap.name;
+                    return (
+                      <div
+                        key={cap.name}
+                        onClick={() => handleCapabilityClick(cap.name)}
+                        className={`bg-white rounded-[12px] border p-5 min-h-[149.5px] flex flex-col transition-shadow duration-200 group no-underline cursor-pointer ${isActive ? 'border-[#FF5A1F] shadow-[0_0_0_1px_#FF5A1F] bg-[#FFF6F3]' : 'border-[#F0F0F0] hover:shadow-md' }`}
+                      >
+                        <div className="flex items-start gap-4">
+                          <div className="flex items-center justify-center transition-transform duration-200 group-hover:scale-125">
+                            <SkeletalIcon size={20} style={{ color: strokeColor }} />
+                          </div>
+                          <h3 className="text-[15.5px] font-medium leading-5 text-[#111111] truncate" title={cap.name}>{cap.name}</h3>
+                        </div>
+                        <p className="mt-3 text-[13.5px] leading-5 text-[#666] line-clamp-3 h-[59.5px]">
+  {getCardDescription(cap.name)}
+</p>
+
+<div className="mt-auto pt-5"><span className="inline-flex items-center rounded-full border border-[#D9D9D9] bg-white px-2.5 py-0.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#666666]">
+  {cap.count} Models</span></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+              )}
+
+              {/* 3. BROWSE BY MODEL FAMILY */}
+              {filteredModelFamilies.length > 0 && (
+              <section id="section-family" className="mb-12 scroll-mt-24">
+                <div className="flex items-center justify-between mb-6 border-b border-[#ececec] pb-3">
+                  <h2 className="text-[27px] font-bold text-[#111827]">Browse by Model Family</h2>
+                  <span className="models-block-count text-[11.5px] font-normal uppercase tracking-wider text-gray-400">{facets?.modelFamilies?.length} Model Families</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {filteredModelFamilies.map((fam, idx) => {
+                    const { Icon: SkeletalIcon, color: strokeColor } = getSkeletalIcon(idx + 3, fam.name);
+                    const isActive = selectedFamily === fam.name;
+                    const familyLogo = getOrgLogo(fam.name);
+                    return (
+                      <div
+                        key={fam.name}
+                        onClick={() => handleFamilyClick(fam.name)}
+                        className={`bg-white rounded-[12px] border p-5 min-h-[149.5px] flex flex-col transition-shadow duration-200 group no-underline cursor-pointer ${isActive ? 'border-[#FF5A1F] shadow-[0_0_0_1px_#FF5A1F] bg-[#FFF6F3]' : 'border-[#F0F0F0] hover:shadow-md' }`}
+                      >
+                        <div className="flex items-start gap-4">
+                          <div className="flex items-center justify-center transition-transform duration-200 group-hover:scale-125">
+                            {familyLogo ? (
+                              <img src={familyLogo} alt={fam.name} className="w-[30px] h-[30px] object-contain rounded" />
+                            ) : (
+                              <SkeletalIcon size={20} style={{ color: strokeColor }} />
+                            )}
+                          </div>
+                          <h3 className="text-[15.5px] font-medium leading-5 text-[#111111] truncate" title={fam.name}>{fam.name}</h3>
+                        </div>
+                        <p className="mt-3 text-[13.5px] leading-5 text-[#666] line-clamp-3 h-[59.5px]">
+                          {getCardDescription(fam.name)}
+                        </p>
+                        <div className="mt-auto pt-5"><span className="inline-flex items-center rounded-full border border-[#D9D9D9] bg-white px-2.5 py-0.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#666666]">{fam.count} Models</span></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+              )}
+
+              {/* 4. BROWSE BY ORGANIZATION */}
+              {filteredVendors.length > 0 && (
+              <section id="section-organization" className="mb-12 scroll-mt-24">
+                <div className="flex items-center justify-between mb-6 border-b border-[#ececec] pb-3">
+                  <h2 className="text-[27px] font-bold text-[#111827]">Browse by Organization</h2>
+                  <span className="models-block-count text-[11.5px] font-normal uppercase tracking-wider text-gray-400">{facets?.vendors?.length} Leading Labs</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {filteredVendors.map((v, idx) => {
+                    const { Icon: SkeletalIcon, color: strokeColor } = getSkeletalIcon(idx + 7, v.name);
+                    const isActive = selectedVendor === v.name;
+                    const vendorModel = allModels.find(
+  (model) => model.vendor.toLowerCase() === v.name.toLowerCase()
+);
+
+const vendorLogo = vendorModel?.vendorLogoUrl || getOrgLogo(v.name);
+                    
+                    return (
+                      <div
+                        key={v.name}
+                        onClick={() => handleVendorClick(v.name)}
+                        className={`bg-white rounded-[12px] border p-5 min-h-[149.5px] flex flex-col transition-shadow duration-200 group no-underline cursor-pointer ${isActive ? 'border-[#FF5A1F] shadow-[0_0_0_1px_#FF5A1F] bg-[#FFF6F3]' : 'border-[#F0F0F0] hover:shadow-md' }`}
+                      >
+                        <div className="flex items-start gap-4">
+                          <div className="flex items-center justify-center transition-transform duration-200 group-hover:scale-125">
+  {vendorLogo ? (
+    <img
+      src={vendorLogo}
+      alt={v.name}
+      className="w-[35px] h-[35px] object-contain"
+    />
+  ) : (
+    <SkeletalIcon size={20} style={{ color: strokeColor }} />
+  )}
+</div>
+                          <h3 className={`text-[15.5px] font-medium leading-5 truncate ${isActive ? "text-[#FF5A1F] font-bold" : "text-[#111111]"}`} title={v.name}>{v.name}</h3>
+                        </div>
+                        <p className="mt-3 text-[13.5px] leading-5 text-[#666] line-clamp-3 h-[59.5px]">
+                          {getCardDescription(v.name)}
+                        </p>
+                        <div className="mt-auto pt-5"><span className="inline-flex items-center rounded-full border border-[#D9D9D9] bg-white px-2.5 py-0.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#666666]">{v.count} Models</span></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+              )}
+
+              {/* 5. BROWSE BY RESEARCH AREA */}
+              {filteredResearchAreas.length > 0 && (
+              <section id="section-research" className="mb-12 scroll-mt-24">
+                <div className="flex items-center justify-between mb-6 border-b border-[#ececec] pb-3">
+                  <h2 className="text-[27px] font-bold text-[#111827]">Browse by Research Area</h2>
+                  <span className="models-block-count text-[11.5px] font-normal uppercase tracking-wider text-gray-400">{facets?.researchAreas?.length} Modalities &amp; Domains</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {filteredResearchAreas.map((d, idx) => {
+                    const { Icon: SkeletalIcon, color: strokeColor } = getSkeletalIcon(idx + 11, d.name);
+                    const isActive = selectedDomain === d.name;
+                    return (
+                      <div
+                        key={d.name}
+                        onClick={() => handleDomainClick(d.name)}
+                        className={`bg-white rounded-[12px] border p-5 min-h-[149.5px] flex flex-col transition-shadow duration-200 group no-underline cursor-pointer ${isActive ? 'border-[#FF5A1F] shadow-[0_0_0_1px_#FF5A1F] bg-[#FFF6F3]' : 'border-[#F0F0F0] hover:shadow-md' }`}
+                      >
+                        <div className="flex items-start gap-4">
+                          <div className="flex items-center justify-center transition-transform duration-200 group-hover:scale-125">
+                            <SkeletalIcon size={20} style={{ color: strokeColor }} />
+                          </div>
+                          <h3 className="text-[15.5px] font-medium leading-5 text-[#111111] truncate" title={d.name}>{d.name}</h3>
+                        </div>
+                        <p className="mt-3 text-[13.5px] leading-5 text-[#666] line-clamp-3 h-[59.5px]">
+  {getCardDescription(d.name)}
+</p>
+
+<div className="mt-auto pt-5"><span className="inline-flex items-center rounded-full border border-[#D9D9D9] bg-white px-2.5 py-0.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#666666]">
+  {d.count} Models</span></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+              )}
+
+              {/* 6. TRENDING MODELS */}
+              {filteredTrending.length > 0 && (
+              <section id="section-trending" className="mb-12 scroll-mt-24">
+                <div className="flex items-center justify-between mb-6 border-b border-[#ececec] pb-3">
+                  <h2 className="text-[27px] font-bold text-[#111827]">Trending Models</h2>
+                  <span className="models-block-count text-[11.5px] font-normal uppercase tracking-wider text-gray-400">Most Active in 2025</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {filteredTrending.map((m, idx) => {
+                    const { Icon: SkeletalIcon, color: strokeColor } = getSkeletalIcon(idx + 15, m.name);
+                    const modelLogo = getOrgLogo(m.vendor) || getOrgLogo(m.name);
+                    return (
+                      <div
+                        key={m.id}
+                        onClick={() => router.push('/models/' + (m.slug || m.id))}
+                        className="bg-white rounded-[12px] border border-[#F0F0F0] p-5 min-h-[149.5px] flex flex-col hover:shadow-md transition-shadow duration-200 group no-underline"
+                      >
+                        <div className="flex items-start gap-4">
+                          <div className="flex items-center justify-center transition-transform duration-200 group-hover:scale-125">
+                            {modelLogo ? (
+                              <img src={modelLogo} alt={m.name} className="w-[30px] h-[30px] object-contain rounded" />
+                            ) : (
+                              <SkeletalIcon size={20} style={{ color: strokeColor }} />
+                            )}
+                          </div>
+                          <h3 className="text-[15.5px] font-medium leading-5 text-[#111111] truncate" title={m.name}>{m.name}</h3>
+                        </div>
+                        <p className="mt-3 text-[13.5px] leading-5 text-[#666] line-clamp-3 h-[59.5px]">
+                          {m.description || getCardDescription(m.name)}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+              )}
+
+        {/* 7. RECENTLY RELEASED (Page 4) */}
+        {filteredRecentlyReleasedTable.length > 0 && (
+        <section id="section-recently-released" className="mb-12 scroll-mt-24">
+          <div className="flex items-center justify-between mb-6 border-b border-[#ececec] pb-3">
+            <h2 className="text-[27px] font-bold text-[#111827] flex items-center gap-3">
+<Calendar size={22} style={{ color: "#FF5A1F" }} />
+<span>Recently Released</span>
+</h2>
+            <span className="models-block-count text-[11.5px] font-normal uppercase tracking-wider text-gray-400">Latest Foundation Arrivals</span>
+          </div>
+          <div style={{ background: "#ffffff", border: "1px solid #E5E5E0", borderRadius: "2px", overflow: "hidden", boxShadow: "0 8px 30px rgba(0, 0, 0, 0.04)", padding: "20px 14px" }}>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", minWidth: "1280px", borderCollapse: "collapse", textAlign: "left", fontFamily: "'Inter', system-ui, sans-serif", tableLayout: "auto" }}>
+                <thead>
+                  <tr style={{ borderBottom: "2px solid #111111" }}>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25", fontFamily: "monospace" }}>#</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Model</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Organization</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Model Family</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Category</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Parameters</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Context Window</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>License</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Benchmarks</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Papers</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Release Date</th>
+                    <th style={{ padding: "10px 12px", textAlign: "right", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRecentlyReleasedTable.map((model, idx) => (
+                    <tr key={model.id} onClick={() => router.push('/models/' + (model.slug || model.id))} style={{ borderBottom: "1px solid #EAE9E4", cursor: "pointer", transition: "background 0.15s ease" }} onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "#FFF8F6"; }} onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}>
+                      <td style={{ padding: "12px 12px", fontFamily: "monospace", fontSize: "11px", fontWeight: 400, color: "#8B8B8B", width: "1%", whiteSpace: "nowrap", verticalAlign: "middle", lineHeight: "1.3", paddingRight: "12px" }}>{(idx + 1).toString().padStart(3, "0")}</td>
+                      <td style={{ padding: "12px 12px", fontWeight: 400, fontSize: "12.5px", color: "#111111", minWidth: "160px", whiteSpace: "nowrap", wordBreak: "normal", verticalAlign: "middle", lineHeight: "1.3", paddingLeft: "12px", paddingRight: "8px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#FF5A1F", display: "inline-block", flexShrink: 0 }}></span>
+                          <span>{model.name}</span>
+                        </div>
+                      </td>
+                      <td style={{ padding: "12px 12px", fontWeight: 400, color: "#555555", minWidth: "120px", whiteSpace: "nowrap", wordBreak: "normal", verticalAlign: "middle", lineHeight: "1.3", paddingLeft: "4px", paddingRight: "8px" }}>{model.vendor}</td>
+                      <td style={{ padding: "12px 12px", fontWeight: 400, color: "#111111", whiteSpace: "nowrap", width: "1%", verticalAlign: "middle", lineHeight: "1.3", paddingLeft: "4px", paddingRight: "8px" }}>
+                        {model.modelFamily && (
+                          <span style={{ padding: "3px 8px", background: "#F8F7F2", borderRadius: "2px", border: "1px solid #E5E5E0", fontSize: "11px", whiteSpace: "nowrap", display: "inline-block", fontWeight: 400 }}>{model.modelFamily}</span>
+                        )}
+                      </td>
+                      <td style={{ padding: "12px 12px", color: "#555555", fontWeight: 400, verticalAlign: "middle", lineHeight: "1.3" }}>{model.category}</td>
+                      <td style={{ padding: "12px 12px", fontFamily: "monospace", fontSize: "11px", color: "#333333", fontWeight: 400, verticalAlign: "middle", lineHeight: "1.3" }}>{model.parameterCount}</td>
+                      <td style={{ padding: "12px 12px", fontFamily: "monospace", fontSize: "11px", color: "#111111", fontWeight: 400, verticalAlign: "middle", lineHeight: "1.3" }}>{model.contextWindow}</td>
+                      <td style={{ padding: "12px 12px", color: "#555555", fontSize: "11px", fontWeight: 400, verticalAlign: "middle", lineHeight: "1.3" }}>{model.license}</td>
+                      <td style={{ padding: "12px 12px", textAlign: "left", fontWeight: 400, color: "#FF5A1F", fontFamily: "monospace", fontSize: "11px", verticalAlign: "middle", lineHeight: "1.3" }}>
+                        {model.trendingScore ? `⚡ ${model.trendingScore} Elo` : (model.benchmarkScore && Object.keys(model.benchmarkScore).length > 0 ? `${Object.keys(model.benchmarkScore).length} verified` : '')}
+                      </td>
+                      <td style={{ padding: "12px 12px", color: "#555555", fontWeight: 400, fontSize: "11px", verticalAlign: "middle", lineHeight: "1.3" }}>{model.paperCount} papers</td>
+                      <td style={{ padding: "12px 12px", fontFamily: "monospace", fontSize: "11px", color: "#777777", fontWeight: 400, verticalAlign: "middle", lineHeight: "1.3" }}>{model.releaseDate}</td>
+                      <td style={{ padding: "12px 12px", textAlign: "right", whiteSpace: "nowrap", verticalAlign: "middle", lineHeight: "1.3" }}>
+                        <button style={{ fontSize: "11px", fontWeight: 400, textTransform: "uppercase", letterSpacing: "0.4px", padding: "5px 10px", borderRadius: "2px", background: "#F8F7F2", color: "#111111", border: "1px solid #E5E5E0", transition: "all 0.2s ease", whiteSpace: "nowrap" }}>Inspect &rarr;</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
-      )}
+        )}
 
-      {/* ── TAB 2: RESEARCH LITERATURE ── */}
-      {activeTab === "literature" && (
-        <section className="max-w-[1240px] mx-auto mt-8 px-6">
-          
-          <div className="bg-white border border-[#E5E5E0] rounded-none px-6 py-5 flex flex-wrap items-center justify-between gap-4 shadow-[0_4px_12px_rgba(0,0,0,0.02)] mb-6">
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-none bg-[#FFF6F3] text-[#F55036] border border-[#FFEDD5] flex items-center justify-center">
-                <BookOpen size={22} />
-              </div>
-              <div>
-                <h2 className="text-[19px] font-black text-[#111]">Indexed Academic Citations</h2>
-                <p className="font-mono text-xs text-[#8B8B8B]">Peer-reviewed literature citing, evaluating, or comparing {model.name}</p>
-              </div>
+
+
+        {/* Search empty state — shown when no section has matching results */}
+        {searchQuery && !hasSearchResults && (
+          <div style={{ padding: "80px 20px", textAlign: "center", background: "#F8F7F2", borderRadius: "2px", border: "1px dashed #E5E5E0", marginTop: "20px" }}>
+            <p style={{ fontSize: "18px", fontWeight: 600, color: "#333333" }}>No models found</p>
+            <p style={{ fontSize: "14px", fontWeight: 400, color: "#777777", marginTop: "8px" }}>Try a different search term.</p>
+            <button
+              onClick={clearAllFilters}
+              style={{ marginTop: "16px", fontSize: "13px", fontWeight: 400, color: "#FF5A1F", background: "transparent", border: "none", cursor: "pointer", textDecoration: "underline" }}
+            >
+              Reset All Filters &amp; Browse All Foundation Models &rarr;
+            </button>
+          </div>
+        )}
+
+        {/* 9. MODEL DIRECTORY (Page 5 & 6 Table Section) */}
+        {(filteredCatalogModels.length > 0 || !searchQuery) && (
+        <div id="model-directory" style={{ marginTop: "36px", marginBottom: "64px", background: "#ffffff", border: "1px solid #E5E5E0", borderRadius: "2px", padding: "20px 14px", boxShadow: "0 8px 30px rgba(0, 0, 0, 0.04)" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "16px", paddingBottom: "24px", borderBottom: "2px solid #EAE9E4", marginBottom: "24px" }}>
+            <div>
+              <span style={{ fontSize: "11px", fontFamily: "monospace", fontWeight: 400, textTransform: "uppercase", letterSpacing: "1px", color: "#FF5A1F", background: "#FFF6F3", padding: "4px 10px", borderRadius: "2px", border: "1px solid #FFEDD5", display: "inline-block", marginBottom: "6px" }}>
+                {activeFilterLabel ? `Filtered Directory: ${activeFilterLabel}` : "Unfiltered Registry"}
+              </span>
+              <h2 style={{ fontSize: "24px", fontWeight: 400, color: "#111111", letterSpacing: "-0.3px", margin: "4px 0 0 0" }}>Model Directory ({filteredCatalogModels.length} {filteredCatalogModels.length === 1 ? "Model" : "Models"})</h2>
             </div>
-
-            <span style={{ padding: "8px 16px", background: "#F8F7F2", border: "1px solid #EAE9E4", fontFamily: "monospace", fontWeight: 800, fontSize: "13px", color: "#111111" }}>
-              {relatedPapers.length} Papers Found
-            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+              {activeFilterLabel && (
+                <button
+                  onClick={clearAllFilters}
+                  style={{ padding: "8px 16px", background: "#FFF6F3", color: "#FF5A1F", border: "1px solid #FFEDD5", borderRadius: "2px", fontWeight: 400, fontSize: "12.5px", cursor: "pointer", display: "flex", alignItems: "center", gap: "6px" }}
+                >
+                  <X size={14} />
+                  <span>Clear Filter ({activeFilterLabel})</span>
+                </button>
+              )}
+              <span style={{ fontSize: "12.5px", fontWeight: 400, color: "#666666" }}>
+                Sorted by SOTA Elo Rank &amp; Release Velocity
+              </span>
+            </div>
           </div>
 
-          {relatedPapers.length === 0 ? (
-            <div className="bg-white border border-[#E5E5E0] rounded-none" style={{ padding: "64px", textAlign: "center" }}>
-              <p style={{ fontSize: "18px", fontWeight: 800, color: "#555555", marginBottom: "20px" }}>No direct paper citations indexed yet.</p>
-              <Link href="/trending" className="inline-flex items-center gap-2 px-[18px] py-2 bg-[#F55036] text-white rounded-none text-[13px] font-bold shadow-[0_4px_12px_rgba(245,80,54,0.25)] min-h-[42px] hover:bg-[#E0462D] hover:-translate-y-0.5 transition-all no-underline" style={{ display: "inline-flex", textDecoration: "none" }}>
-                <span>Browse All Trending AI Research</span>
-                <ExternalLink size={15} />
-              </Link>
+
+
+          {filteredCatalogModels.length === 0 ? (
+            <div style={{ padding: "60px 20px", textAlign: "center", background: "#F8F7F2", borderRadius: "2px", border: "1px dashed #E5E5E0" }}>
+              <p style={{ fontSize: "15px", fontWeight: 400, color: "#555555" }}>No deep evaluation records match your exact filter ({activeFilterLabel || searchQuery}) right now.</p>
+              <button
+                onClick={clearAllFilters}
+                style={{ marginTop: "12px", fontSize: "13px", fontWeight: 400, color: "#FF5A1F", background: "transparent", border: "none", cursor: "pointer", textDecoration: "underline" }}
+              >
+                Reset All Filters &amp; Browse All Foundation Models &rarr;
+              </button>
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              {relatedPapers.map((paper: any, i: number) => (
-                <div key={i} className="bg-white border border-[#E5E5E0] rounded-none" style={{ padding: "20px" }}>
-                  <h3 style={{ fontSize: "16px", fontWeight: 700, marginBottom: "8px" }}>{paper.title}</h3>
-                  <p style={{ fontSize: "14px", color: "#555555", marginBottom: "12px" }}>Citations: {paper.citationCount}</p>
-                  <Link href={`/papers/${paper.slug}`} style={{ color: "#FF5A1F", textDecoration: "none", fontWeight: 600 }}>View Paper →</Link>
-                </div>
-              ))}
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", minWidth: "1280px", borderCollapse: "collapse", textAlign: "left", fontFamily: "'Inter', system-ui, sans-serif", tableLayout: "auto" }}>
+                <thead>
+                  <tr style={{ borderBottom: "2px solid #111111" }}>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25", fontFamily: "monospace" }}>#</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Model</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Organization</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Model Family</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Category</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Parameters</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Context Window</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>License</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Benchmarks</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Papers</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Release Date</th>
+                    <th style={{ padding: "10px 12px", textAlign: "right", fontSize: "11px", fontWeight: 400, color: "#666666", textTransform: "none", letterSpacing: "normal", whiteSpace: "nowrap", lineHeight: "1.25" }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredCatalogModels.map((model, idx) => (
+                    <tr key={model.id} onClick={() => router.push('/models/' + (model.slug || model.id))} style={{ borderBottom: "1px solid #EAE9E4", cursor: "pointer", transition: "background 0.15s ease" }} onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "#FFF8F6"; }} onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}>
+                      <td style={{ padding: "12px 12px", fontFamily: "monospace", fontSize: "11px", fontWeight: 400, color: "#8B8B8B", width: "1%", whiteSpace: "nowrap", verticalAlign: "middle", lineHeight: "1.3", paddingRight: "12px" }}>{(idx + 1).toString().padStart(3, "0")}</td>
+                      <td style={{ padding: "12px 12px", fontWeight: 400, fontSize: "12.5px", color: "#111111", minWidth: "160px", whiteSpace: "nowrap", wordBreak: "normal", verticalAlign: "middle", lineHeight: "1.3", paddingLeft: "12px", paddingRight: "8px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#FF5A1F", display: "inline-block", flexShrink: 0 }}></span>
+                          <span>{model.name}</span>
+                        </div>
+                      </td>
+                      <td style={{ padding: "12px 12px", fontWeight: 400, color: "#555555", minWidth: "120px", whiteSpace: "nowrap", wordBreak: "normal", verticalAlign: "middle", lineHeight: "1.3", paddingLeft: "4px", paddingRight: "8px" }}>{model.vendor}</td>
+                      <td style={{ padding: "12px 12px", fontWeight: 400, color: "#111111", whiteSpace: "nowrap", width: "1%", verticalAlign: "middle", lineHeight: "1.3", paddingLeft: "4px", paddingRight: "8px" }}>
+                        {model.modelFamily && (
+                          <span style={{ padding: "3px 8px", background: "#F8F7F2", borderRadius: "2px", border: "1px solid #E5E5E0", fontSize: "11px", whiteSpace: "nowrap", display: "inline-block", fontWeight: 400 }}>{model.modelFamily}</span>
+                        )}
+                      </td>
+                      <td style={{ padding: "12px 12px", color: "#555555", fontWeight: 400, verticalAlign: "middle", lineHeight: "1.3" }}>{model.category}</td>
+                      <td style={{ padding: "12px 12px", fontFamily: "monospace", fontSize: "11px", color: "#333333", fontWeight: 400, verticalAlign: "middle", lineHeight: "1.3" }}>{model.parameterCount}</td>
+                      <td style={{ padding: "12px 12px", fontFamily: "monospace", fontSize: "11px", color: "#111111", fontWeight: 400, verticalAlign: "middle", lineHeight: "1.3" }}>{model.contextWindow}</td>
+                      <td style={{ padding: "12px 12px", color: "#555555", fontSize: "11px", fontWeight: 400, verticalAlign: "middle", lineHeight: "1.3" }}>{model.license}</td>
+                      <td style={{ padding: "12px 12px", textAlign: "left", fontWeight: 400, color: "#FF5A1F", fontFamily: "monospace", fontSize: "11px", verticalAlign: "middle", lineHeight: "1.3" }}>
+                        {model.trendingScore ? `⚡ ${model.trendingScore} Elo` : (model.benchmarkScore && Object.keys(model.benchmarkScore).length > 0 ? `${Object.keys(model.benchmarkScore).length} verified` : '')}
+                      </td>
+                      <td style={{ padding: "12px 12px", color: "#555555", fontWeight: 400, fontSize: "11px", verticalAlign: "middle", lineHeight: "1.3" }}>{model.paperCount} papers</td>
+                      <td style={{ padding: "12px 12px", fontFamily: "monospace", fontSize: "11px", color: "#777777", fontWeight: 400, verticalAlign: "middle", lineHeight: "1.3" }}>{model.releaseDate}</td>
+                      <td style={{ padding: "12px 12px", textAlign: "right", whiteSpace: "nowrap", verticalAlign: "middle", lineHeight: "1.3" }}>
+                        <button style={{ fontSize: "11px", fontWeight: 400, textTransform: "uppercase", letterSpacing: "0.4px", padding: "5px 10px", borderRadius: "2px", background: "#F8F7F2", color: "#111111", border: "1px solid #E5E5E0", transition: "all 0.2s ease", whiteSpace: "nowrap" }}>Inspect &rarr;</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
+        </div>)}
+            </div>
+          </div>
+        </div>
 
-        </section>
-      )}
 
     </div>
   );
+}
+
+export default function ModelsPage() {
+  return <ModelsContent />;
 }
