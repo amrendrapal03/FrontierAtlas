@@ -874,17 +874,23 @@ export default function PaperDetail({ paper }: { paper: PaperDetailType }) {
                   <div className="flex flex-wrap items-center">
                     {paper.authors
                       .slice(0, showAllAuthors ? paper.authors.length : 3)
-                      .map((pa, i, arr) => (
-                        <span key={pa.id} className="inline-flex items-center">
-                          <span className="text-[14px] font-semibold text-[#444444]">
-                            {pa.name}
-                          </span>
+                      .map((pa, i, arr) => {
+                        const authorSlug = pa.slug || pa.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+                        return (
+                          <span key={pa.id || authorSlug} className="inline-flex items-center">
+                            <Link
+                              href={`/authors/${authorSlug}`}
+                              className="hover:underline hover:text-[#FF5A1F] text-[14px] font-semibold text-[#444444] no-underline"
+                            >
+                              {pa.name}
+                            </Link>
 
-                          {i < arr.length - 1 && (
-                            <span className="ml-0.5 mr-1 text-[#171717] font-bold">,</span>
-                          )}
-                        </span>
-                      ))}
+                            {i < arr.length - 1 && (
+                              <span className="ml-0.5 mr-1 text-[#171717] font-bold">,</span>
+                            )}
+                          </span>
+                        );
+                      })}
                     {(paper.authors || []).length > 3 && (
                       <span className="inline-flex items-center">
                         <button

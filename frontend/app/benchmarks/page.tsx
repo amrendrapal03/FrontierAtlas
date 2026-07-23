@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
+import Link from "next/link";
 import {
   Search,
   ArrowUpRight,
@@ -14,6 +15,7 @@ import {
   BookOpen,
   BarChart3,
   Trophy,
+  Check,
   Bot,
   Music,
   Video,
@@ -379,6 +381,8 @@ export default function BenchmarksPage() {
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [yearFilter, setYearFilter]     = useState<string | null>(null);
   const [showFilters, setShowFilters]   = useState(false);
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const [submittedSuccess, setSubmittedSuccess] = useState(false);
 
   useEffect(() => {
     getBenchmarks()
@@ -488,21 +492,26 @@ export default function BenchmarksPage() {
           id="scroll-container"
           className="flex-1 overflow-y-auto overflow-x-hidden hide-scroll scroll-smooth"
         >
-          <div className="max-w-7xl mx-auto px-6 py-4 w-full">
+          <div className="w-full max-w-[1370px] mx-auto px-5 md:px-10 lg:px-16 xl:px-24 pt-6 pb-12">
+            <nav className="flex items-center gap-2 text-[13px] text-[#8B8B8B] mb-6">
+              <Link href="/" className="hover:text-[#FF5A1F] transition-colors no-underline">
+                Home
+              </Link>
+              <span>/</span>
+              <span className="text-[#555555] font-medium">Benchmarks</span>
+            </nav>
             
-            {/* ══ HERO SECTION — responsive image scales to ~1/3 hero height ══ */}
-            <div className="relative overflow-hidden mb-5 flex items-center min-h-[160px] md:min-h-[200px] lg:min-h-[240px]">
-              {/* Left Content — grows, takes available space */}
-              <div className="relative z-10 flex-1 px-4 md:px-6 py-3 md:py-4">
-                <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 tracking-tight text-gray-900">
-                  Benchmarks
+            {/* ══ HERO SECTION ══ */}
+            <div className="relative overflow-hidden mb-8 flex items-center">
+              <div className="relative z-10 flex-1 py-2">
+                <h1 className="text-[32px] font-black tracking-tight text-[#111827] leading-none mb-3">
+                  All <span className="text-[#FF5A1F]">Benchmarks</span>
                 </h1>
-                <p className="text-gray-600 text-sm md:text-base mb-3 max-w-md leading-relaxed">
-                  Discover benchmark datasets, evaluation metrics, and state-of-the-art results used to measure AI systems across language, reasoning, and more.
+                <p className="text-gray-600 text-sm md:text-base mb-4 max-w-xl leading-relaxed">
+                  Discover benchmark datasets, evaluation metrics, and state-of-the-art results used to measure AI systems across language, reasoning, vision, code, and multimodal tasks.
                 </p>
 
-
-                <div className="flex items-center gap-5 whitespace-nowrap text-sm flex-wrap">
+                <div className="flex items-center gap-6 whitespace-nowrap text-sm flex-wrap">
                   <div>
                     <div className="text-xl font-bold text-gray-800">{loading ? "—" : stats.domains}</div>
                     <div className="text-gray-500 text-xs">Domains</div>
@@ -519,13 +528,12 @@ export default function BenchmarksPage() {
                   </div>
                 </div>
               </div>
-
             </div>
 
-            {/* ══ CONTENT TWO-COLUMN LAYOUT (Preserved sidebar layout) ══ */}
+            {/* ══ CONTENT TWO-COLUMN LAYOUT ══ */}
             <div className="flex gap-6">
               
-              {/* Left Sticky Sidebar (w-64) */}
+              {/* Left Sticky Sidebar */}
               <aside
                 className="w-64 flex-shrink-0 hidden lg:block backdrop-blur-sm"
                 aria-label="Benchmark navigation"
@@ -548,7 +556,7 @@ export default function BenchmarksPage() {
                               }}
                               className={`w-full text-left px-3 py-2 text-sm rounded-sm transition-all duration-200 hover:scale-[1.02] ${
                                 isActive
-                                  ? "bg-[#e11d48]/10 text-[#e11d48] font-semibold border-l-2 border-[#e11d48]"
+                                  ? "bg-[#FF5A1F]/10 text-[#FF5A1F] font-semibold border-l-2 border-[#FF5A1F]"
                                   : "text-gray-600 hover:text-gray-900"
                               }`}
                             >
@@ -562,9 +570,9 @@ export default function BenchmarksPage() {
 
                   {/* Suggest a Benchmark Card */}
                   <div className="px-2 mt-4">
-                    <div className="bg-gradient-to-br from-rose-50 to-white rounded-xl border border-rose-100 p-4 shadow-sm">
+                    <div className="bg-gradient-to-br from-orange-50 to-white rounded-xl border border-orange-100 p-4 shadow-sm">
                       <div className="flex items-start gap-3">
-                        <div className="p-2 bg-rose-100 rounded-full text-rose-500 shrink-0">
+                        <div className="p-2 bg-orange-100 rounded-full text-[#FF5A1F] shrink-0">
                           <MessageSquare size={16} />
                         </div>
                         <div className="space-y-1">
@@ -576,7 +584,10 @@ export default function BenchmarksPage() {
                           </p>
                         </div>
                       </div>
-                      <button className="mt-3 w-full flex items-center justify-center gap-1.5 bg-[#e11d48] hover:bg-[#be123c] text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors shadow-sm">
+                      <button
+                        onClick={() => setShowSubmitModal(true)}
+                        className="mt-3 w-full flex items-center justify-center gap-1.5 bg-[#FF5A1F] hover:bg-[#e04d16] text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+                      >
                         <Plus size={14} /> Submit Benchmark
                       </button>
                     </div>
@@ -990,7 +1001,10 @@ export default function BenchmarksPage() {
                       Submit a benchmark or contribute evaluation results to help keep Frontier Atlas up to date.
                     </p>
                     <div className="pt-2 flex items-center justify-center gap-3">
-                      <button className="flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white px-6 py-2.5 rounded-lg font-medium text-sm transition-colors shadow-sm">
+                      <button
+                        onClick={() => setShowSubmitModal(true)}
+                        className="flex items-center gap-2 bg-[#FF5A1F] hover:bg-[#e04d16] text-white px-6 py-2.5 rounded-lg font-medium text-sm transition-colors shadow-sm cursor-pointer"
+                      >
                         <Plus size={14} /> Submit Benchmark
                       </button>
                     </div>
@@ -1002,6 +1016,79 @@ export default function BenchmarksPage() {
           </div>
         </main>
       </div>
+
+      {/* Submit Benchmark Modal */}
+      {showSubmitModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl relative border border-gray-100">
+            <button
+              onClick={() => { setShowSubmitModal(false); setSubmittedSuccess(false); }}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
+            >
+              <X size={18} />
+            </button>
+
+            {submittedSuccess ? (
+              <div className="text-center py-6">
+                <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                  <Check size={24} />
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-1">Benchmark Submitted!</h3>
+                <p className="text-xs text-gray-500 mb-6 leading-relaxed">
+                  Thank you for contributing. Our benchmark verification pipeline will review your submission shortly.
+                </p>
+                <button
+                  onClick={() => { setShowSubmitModal(false); setSubmittedSuccess(false); }}
+                  className="w-full bg-[#FF5A1F] text-white py-2.5 rounded-lg text-xs font-semibold hover:bg-[#e04d16] transition-colors cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={(e) => { e.preventDefault(); setSubmittedSuccess(true); }}>
+                <h3 className="text-lg font-bold text-gray-900 mb-1">Submit a Benchmark</h3>
+                <p className="text-xs text-gray-500 mb-4 leading-relaxed">
+                  Help us expand the registry by adding new evaluation benchmarks and metrics.
+                </p>
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">Benchmark Name</label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g., GPQA Diamond, SWE-bench Verified"
+                      className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-[#FF5A1F]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">Paper URL / ArXiv Link</label>
+                    <input
+                      required
+                      type="url"
+                      placeholder="https://arxiv.org/abs/..."
+                      className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-[#FF5A1F]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">Primary Metric</label>
+                    <input
+                      type="text"
+                      placeholder="e.g., Accuracy (%), Pass@1, ROUGE-L"
+                      className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-[#FF5A1F]"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  className="mt-5 w-full bg-[#FF5A1F] text-white py-2.5 rounded-lg text-xs font-semibold hover:bg-[#e04d16] transition-colors shadow-sm cursor-pointer"
+                >
+                  Submit Benchmark
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

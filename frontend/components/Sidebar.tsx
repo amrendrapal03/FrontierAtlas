@@ -185,16 +185,20 @@ const methods = [
         <div>
           <SectionLabel title="Discover" />
           <div className="flex flex-col gap-0">
-            {discover.map((item) => (
-              <NavItem
-                key={item.label}
-                icon={item.icon}
-                label={item.label}
-                isActive={activeItem === item.label}
-                onClick={() => handleItemClick(item.label)}
-                href={pathname === "/" ? undefined : (item.slug === "trending" ? "/" : `/category/${item.slug}`)}
-              />
-            ))}
+            {discover.map((item) => {
+              const itemHref = pathname === "/" ? undefined : (item.slug === "trending" ? "/" : `/category/${item.slug}`);
+              const isActive = (itemHref && pathname === itemHref) || activeItem === item.label;
+              return (
+                <NavItem
+                  key={item.label}
+                  icon={item.icon}
+                  label={item.label}
+                  isActive={isActive}
+                  onClick={() => handleItemClick(item.label)}
+                  href={itemHref}
+                />
+              );
+            })}
           </div>
         </div>
 
@@ -202,16 +206,20 @@ const methods = [
         <div>
           <SectionLabel title="Tasks" />
           <div className="flex flex-col gap-0">
-            {tasks.map((item) => (
-              <NavItem
-                key={item.label}
-                icon={item.icon}
-                label={item.label}
-                isActive={activeItem === item.label}
-                onClick={() => handleItemClick(item.label)}
-                href={item.slug ? `/tasks/${item.slug}` : `/tasks`}
-              />
-            ))}
+            {tasks.map((item) => {
+              const itemHref = item.slug ? `/tasks/${item.slug}` : `/tasks`;
+              const isActive = pathname === itemHref || activeItem === item.label;
+              return (
+                <NavItem
+                  key={item.label}
+                  icon={item.icon}
+                  label={item.label}
+                  isActive={isActive}
+                  onClick={() => handleItemClick(item.label)}
+                  href={itemHref}
+                />
+              );
+            })}
           </div>
         </div>
 
@@ -219,18 +227,20 @@ const methods = [
         <div>
           <SectionLabel title="Methods" />
           <div className="flex flex-col gap-0">
-            {methods.map((item) => (
-              <NavItem
-                key={item.label}
-                icon={item.icon}
-                label={item.label}
-                isActive={activeItem === item.label}
-                onClick={() => handleItemClick(item.label)}
-                href={`/methods/${item.slug}`}
-              />
-            ))}
-
-
+            {methods.map((item) => {
+              const itemHref = item.slug ? `/methods/${item.slug}` : `/methods`;
+              const isActive = pathname === itemHref || activeItem === item.label;
+              return (
+                <NavItem
+                  key={item.label}
+                  icon={item.icon}
+                  label={item.label}
+                  isActive={isActive}
+                  onClick={() => handleItemClick(item.label)}
+                  href={itemHref}
+                />
+              );
+            })}
           </div>
         </div>
       </div>

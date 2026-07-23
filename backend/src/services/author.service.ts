@@ -1,107 +1,103 @@
-// import { PrismaClient } from '../generated/prisma/client';
-// import { QueryRouter } from '../routing/index.js';
-// import { QueryIntent, QueryType } from '../routing/types.js';
+import type { PrismaClient } from "../generated/prisma/client.js";
 
-// export const getAuthors = async (queryRouter: QueryRouter, limit: number = 50, skip: number = 0) => {
-//   const intent: QueryIntent = {
-//     type: QueryType.READ,
-//     entity: 'author',
-//     operation: 'findMany',
-//   };
-
-//   const routingResult = await queryRouter.routeQuery(intent, async (prisma) => {
-//     return prisma.author.findMany({
-//       take: limit,
-//       skip: skip,
-//       orderBy: { name: 'asc' },
-//       select: { id: true, name: true, slug: true, createdAt: true }
-//     });
-//   });
-
-//   const allAuthors: any[] = [];
-//   const seenIds = new Set<string>();
-
-//   for (const result of routingResult.results) {
-//     for (const author of result) {
-//       if (!seenIds.has(author.id)) {
-//         seenIds.add(author.id);
-//         allAuthors.push(author);
-//       }
-//     }
-//   }
-
-//   allAuthors.sort((a, b) => a.name.localeCompare(b.name));
-//   return allAuthors.slice(0, limit);
-// };
-
-// export const getAuthorBySlug = async (queryRouter: QueryRouter, slug: string) => {
-//   const intent: QueryIntent = {
-//     type: QueryType.READ,
-//     entity: 'author',
-//     operation: 'findUnique',
-//     filters: { slug }
-//   };
-
-//   const routingResult = await queryRouter.routeQuery(intent, async (prisma) => {
-//     return prisma.author.findUnique({
-//       where: { slug },
-//       include: {
-//         papers: {
-//           take: 100, // Capped to prevent frontend freeze
-//           include: { paper: { select: { id: true, title: true, slug: true, citationCount: true, githubStars: true } } },
-//           orderBy: { paper: { githubStars: 'desc' } }
-//         }
-//       }
-//     });
-//   });
-
-//   let baseAuthor: any = null;
-//   const allPapers: any[] = [];
-
-//   for (const result of routingResult.results) {
-//     if (result) {
-//       if (!baseAuthor) {
-//         const { papers, ...rest } = result;
-//         baseAuthor = { ...rest };
-//       }
-//       allPapers.push(...result.papers);
-//     }
-//   }
-
-//   if (!baseAuthor) return null;
-
-//   const seenPaperIds = new Set<string>();
-//   const dedupPapers = [];
-//   for (const p of allPapers) {
-//     if (!seenPaperIds.has(p.paper.id)) {
-//       seenPaperIds.add(p.paper.id);
-//       dedupPapers.push(p);
-//     }
-//   }
-
-//   dedupPapers.sort((a, b) => {
-//      const scoreA = Math.max(a.paper.githubStars || 0, a.paper.citationCount || 0);
-//      const scoreB = Math.max(b.paper.githubStars || 0, b.paper.citationCount || 0);
-//      return scoreB - scoreA;
-//   });
-
-//   return {
-//     ...baseAuthor,
-//     papers: dedupPapers.slice(0, 100)
-//   };
-// };
+const slugify = (str: string) => str.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export const getAuthors = async (
-  _queryRouter?: any,
-  _limit?: number,
-  _skip?: number
+  queryRouter: any,
+  limit: number = 50,
+  skip: number = 0
 ) => {
-  return [];
+  return queryRouter.routeQuery(async (prisma: PrismaClient) => {
+    const papers = await prisma.paper.findMany({
+      where: { authors: { not: null } },
+      take: 1000,
+      select: { authors: true, createdAt: true },
+      orderBy: { citationCount: "desc" },
+    });
+
+    const authorMap = new Map<string, { id: string; name: string; slug: string; createdAt: string }>();
+
+    for (const paper of papers) {
+      if (!paper.authors) continue;
+      const names = paper.authors.split(",").map((n) => n.trim()).filter(Boolean);
+      for (const name of names) {
+        const slug = slugify(name);
+        if (!slug) continue;
+        if (!authorMap.has(slug)) {
+          authorMap.set(slug, {
+            id: slug,
+            name,
+            slug,
+            createdAt: paper.createdAt ? paper.createdAt.toISOString() : new Date().toISOString(),
+          });
+        }
+      }
+    }
+
+    const allAuthors = Array.from(authorMap.values());
+    allAuthors.sort((a, b) => a.name.localeCompare(b.name));
+    return allAuthors.slice(skip, skip + limit);
+  });
 };
 
 export const getAuthorBySlug = async (
-  _queryRouter?: any,
-  _slug?: string
+  queryRouter: any,
+  slug: string
 ) => {
-  return null;
+  if (!slug) return null;
+  const targetSlug = slug.toLowerCase();
+
+  return queryRouter.routeQuery(async (prisma: PrismaClient) => {
+    const papers = await prisma.paper.findMany({
+      where: { authors: { not: null } },
+      take: 2000,
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        authors: true,
+        citationCount: true,
+        githubStars: true,
+        createdAt: true,
+      },
+      orderBy: { citationCount: "desc" },
+    });
+
+    let authorName: string | null = null;
+    let authorCreatedAt: string | null = null;
+    const authorPapers: Array<{ paper: { id: string; title: string; slug: string; citationCount: number; githubStars: number } }> = [];
+
+    for (const paper of papers) {
+      if (!paper.authors) continue;
+      const names = paper.authors.split(",").map((n) => n.trim()).filter(Boolean);
+      for (const name of names) {
+        if (slugify(name) === targetSlug) {
+          if (!authorName) {
+            authorName = name;
+            authorCreatedAt = paper.createdAt ? paper.createdAt.toISOString() : new Date().toISOString();
+          }
+          authorPapers.push({
+            paper: {
+              id: paper.id,
+              title: paper.title,
+              slug: paper.slug,
+              citationCount: paper.citationCount || 0,
+              githubStars: paper.githubStars || 0,
+            },
+          });
+          break;
+        }
+      }
+    }
+
+    if (!authorName) return null;
+
+    return {
+      id: targetSlug,
+      name: authorName,
+      slug: targetSlug,
+      createdAt: authorCreatedAt || new Date().toISOString(),
+      papers: authorPapers,
+    };
+  });
 };

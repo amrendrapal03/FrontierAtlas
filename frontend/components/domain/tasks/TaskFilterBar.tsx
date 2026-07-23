@@ -14,12 +14,10 @@ export default function TaskFilterBar({
   onSortChange,
 }: Props) {
   return (
-    <div className="inline-flex items-center bg-white rounded-xl border border-gray-200 px-5 py-3 mb-5">
-
-      
+    <div className="w-full max-w-full overflow-x-auto flex flex-wrap items-center bg-white rounded-xl border border-gray-200 px-3 py-2 sm:px-5 sm:py-3 mb-5 gap-2">
       {/* SORT */}
-      <div className="flex items-center gap-4">
-        <span className="text-[10px] font-semibold tracking-widest text-gray-400 uppercase">
+      <div className="flex items-center gap-2 sm:gap-4 overflow-x-auto">
+        <span className="text-[10px] font-semibold tracking-widest text-gray-400 uppercase shrink-0">
           Sort
         </span>
 

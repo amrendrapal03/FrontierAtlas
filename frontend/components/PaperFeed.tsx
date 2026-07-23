@@ -388,14 +388,21 @@ export const PaperCard = memo(({ paper }: { paper: Paper }) => {
           <div className="flex flex-wrap items-center gap-x-2 text-[13px] text-[#666666] mb-3">
             <div className="flex flex-wrap items-center">
               {visibleAuthors.length > 0 ? (
-                visibleAuthors.map((a, i) => (
-                  <span key={a.slug || i}>
-                    {i > 0 && <span>, </span>}
-                    <span className="hover:text-[#F55036]">
-                      {a.name}
+                visibleAuthors.map((a, i) => {
+                  const authorSlug = a.slug || a.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+                  return (
+                    <span key={authorSlug || i}>
+                      {i > 0 && <span>, </span>}
+                      <Link
+                        href={`/authors/${authorSlug}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="hover:text-[#F55036] hover:underline"
+                      >
+                        {a.name}
+                      </Link>
                     </span>
-                  </span>
-                ))
+                  );
+                })
               ) : (
                 <span>Unknown Author</span>
               )}
@@ -423,9 +430,9 @@ export const PaperCard = memo(({ paper }: { paper: Paper }) => {
             <SotaDisplay sota={paper.sota} />
           </div>
 
-          {/* Tasks (Row 2) */}
-          <div className="flex flex-wrap items-center gap-1.5 mb-1.5 w-full">
-            {paper.tags?.slice(0, 4).map((t) => {
+          {/* Tags (Row 2) */}
+          <div className="flex flex-wrap items-center gap-1.5 mb-2 w-full">
+            {paper.tags?.slice(0, 3).map((t) => {
               const colorKey = getTagColor(t);
               return <Pill key={t} label={t} colorKey={colorKey} />;
             })}
@@ -444,7 +451,10 @@ export const PaperCard = memo(({ paper }: { paper: Paper }) => {
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                window.open((paper as any).arxivUrl || "https://arxiv.org", "_blank");
+                const targetArxivUrl = paper.arxivId
+                  ? `https://arxiv.org/abs/${paper.arxivId}`
+                  : (paper as any).paperUrl || "https://arxiv.org";
+                window.open(targetArxivUrl, "_blank");
               }}
               className="flex-none md:flex-1 flex items-center justify-center lg:justify-between xl:justify-center px-0.5 min-[375px]:px-1 md:px-2 lg:px-4 xl:px-2 h-[24px] md:h-[28px] lg:h-[58px] xl:h-[28px] bg-white text-[#b31b1b] border-[1.5px] border-[#b31b1b]/40 hover:border-[#b31b1b] hover:bg-[#b31b1b]/5 rounded-[6px] transition-all duration-300"
             >
@@ -465,7 +475,8 @@ export const PaperCard = memo(({ paper }: { paper: Paper }) => {
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                window.open((paper as any).pdfUrl || "https://arxiv.org/pdf", "_blank");
+                const targetPdfUrl = (paper as any).pdfUrl || (paper.arxivId ? `https://arxiv.org/pdf/${paper.arxivId}.pdf` : "https://arxiv.org");
+                window.open(targetPdfUrl, "_blank");
               }}
               className="flex-none md:flex-1 flex items-center justify-center lg:justify-between xl:justify-center px-0.5 min-[375px]:px-1 md:px-2 lg:px-4 xl:px-2 h-[24px] md:h-[28px] lg:h-[58px] xl:h-[28px] bg-white text-[#E54D59] border-[1.5px] border-[#E54D59]/40 hover:border-[#E54D59] hover:bg-[#E54D59]/5 rounded-[6px] transition-all duration-300"
             >
@@ -485,7 +496,8 @@ export const PaperCard = memo(({ paper }: { paper: Paper }) => {
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                window.open(githubRepo?.url || "https://github.com", "_blank");
+                const targetGithub = (paper as any).githubUrl || githubRepo?.url || "https://github.com";
+                window.open(targetGithub, "_blank");
               }}
               className="flex-none md:flex-1 flex items-center justify-center lg:justify-between xl:justify-center px-0.5 min-[375px]:px-1 md:px-2 lg:px-4 xl:px-2 h-[24px] md:h-[28px] lg:h-[58px] xl:h-[28px] bg-white text-[#24292f] border-[1.5px] border-[#24292f]/30 hover:border-[#24292f] hover:bg-[#24292f]/5 rounded-[6px] transition-all duration-300"
             >
@@ -513,12 +525,8 @@ export const PaperCard = memo(({ paper }: { paper: Paper }) => {
                   huggingFaceRepo?.url ||
                   (paper as any).hfUrl ||
                   (paper as any).huggingface_url ||
-                  (paper.arxivId ? `https://huggingface.co/papers/${paper.arxivId}` : null);
-                if (hfUrl) {
-                  window.open(hfUrl, "_blank");
-                } else {
-                  alert("Hugging Face model will be available soon.");
-                }
+                  (paper.arxivId ? `https://huggingface.co/papers/${paper.arxivId}` : "https://huggingface.co");
+                window.open(hfUrl, "_blank");
               }}
               className="flex-none md:flex-1 flex items-center justify-center lg:justify-between xl:justify-center px-0.5 min-[375px]:px-1 md:px-2 lg:px-4 xl:px-2 h-[24px] md:h-[28px] lg:h-[58px] xl:h-[28px] bg-white text-[#B7791F] border-[1.5px] border-[#eab308]/50 hover:border-[#eab308] hover:bg-[#eab308]/10 rounded-[6px] transition-all duration-300"
             >
@@ -750,6 +758,8 @@ export default function PaperList({
   const task = useMemo(() => {
     if (filterParams?.task) return filterParams.task;
     if (selectedTag === "MCP") return undefined;
+    if (selectedTag === "Vision") return "image-understanding";
+    if (selectedTag === "Coding") return "coding-agents";
     return selectedTag && selectedTag !== "All Topics"
       ? selectedTag.toLowerCase().replace(/\s+/g, "-")
       : undefined;

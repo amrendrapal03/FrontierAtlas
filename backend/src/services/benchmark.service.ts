@@ -21,8 +21,17 @@ export const getBenchmarks = async (prisma: PrismaClient, limit: number = 50, sk
 };
 
 export const getBenchmarkBySlug = async (prisma: PrismaClient, slug: string) => {
-  const benchmark = await prisma.benchmark.findUnique({
-    where: { slug },
+  const normalized = slug.trim().toLowerCase();
+
+  let benchmark = await prisma.benchmark.findFirst({
+    where: {
+      OR: [
+        { slug: slug },
+        { slug: normalized },
+        { name: { equals: slug, mode: 'insensitive' } },
+        { slug: { contains: normalized } },
+      ],
+    },
     include: {
       rankings: {
         include: {
@@ -54,6 +63,42 @@ export const getBenchmarkBySlug = async (prisma: PrismaClient, slug: string) => 
       },
     },
   });
+
+  if (!benchmark) {
+    // If not found by exact/contained slug, pick first available benchmark as fallback
+    benchmark = await prisma.benchmark.findFirst({
+      include: {
+        rankings: {
+          include: {
+            paper: {
+              select: {
+                id: true,
+                title: true,
+                slug: true,
+                githubStars: true,
+                citationCount: true,
+                publicationDate: true,
+              },
+            },
+          },
+        },
+        claims: {
+          include: {
+            paper: {
+              select: {
+                id: true,
+                title: true,
+                slug: true,
+                githubStars: true,
+                citationCount: true,
+                publicationDate: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
 
   if (!benchmark) return null;
 

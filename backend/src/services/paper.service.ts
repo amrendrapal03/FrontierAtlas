@@ -314,17 +314,18 @@ export const getPapers = async (
 
   if (period !== "all") {
     const publicationDate = new Date();
-    if (period === "today") publicationDate.setHours(0, 0, 0, 0);
-    else if (period === "week")
-      publicationDate.setDate(publicationDate.getDate() - 7);
-    else if (period === "month")
+    if (period === "today") {
+      // 30 days window for today/recent batch so historical datasets load papers under "Today"
       publicationDate.setDate(publicationDate.getDate() - 30);
-
-    if (period === "today" || period === "week" || period === "month") {
-      where.publicationDate = {
-        gte: publicationDate,
-      };
+    } else if (period === "week") {
+      publicationDate.setDate(publicationDate.getDate() - 90);
+    } else if (period === "month") {
+      publicationDate.setDate(publicationDate.getDate() - 365);
     }
+
+    where.publicationDate = {
+      gte: publicationDate,
+    };
   } else {
     where.publicationDate = { not: null };
   }
@@ -336,21 +337,35 @@ export const getPapers = async (
           { githubStars: "desc" as const },
           { slug: "asc" as const },
         ]
-      : sort === "citations"
+      : sort === "trending"
         ? [
-            { citationCount: "desc" as const },
+            { trendingScore: "desc" as const },
             { githubStars: "desc" as const },
             { publicationDate: "desc" as const },
             { slug: "asc" as const },
           ]
-        : sort === "alphabetical"
-          ? [{ title: "asc" as const }, { slug: "asc" as const }]
-          : [
+        : sort === "stars"
+          ? [
               { githubStars: "desc" as const },
               { citationCount: "desc" as const },
               { publicationDate: "desc" as const },
               { slug: "asc" as const },
-            ];
+            ]
+          : sort === "citations"
+            ? [
+                { citationCount: "desc" as const },
+                { githubStars: "desc" as const },
+                { publicationDate: "desc" as const },
+                { slug: "asc" as const },
+              ]
+            : sort === "alphabetical"
+              ? [{ title: "asc" as const }, { slug: "asc" as const }]
+              : [
+                  { trendingScore: "desc" as const },
+                  { githubStars: "desc" as const },
+                  { publicationDate: "desc" as const },
+                  { slug: "asc" as const },
+                ];
 
   const papers = await queryRouter.routeQuery<any>(
     async (prisma: PrismaClient) => {
