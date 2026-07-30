@@ -8,7 +8,7 @@ import {
   Activity, Box, BarChart3,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
-import { type ModelItem } from "@/lib/models";
+import { type ModelItem, getCachedModels } from "@/lib/models";
 import PaperList from "@/components/PaperFeed";
 import Navbar from "@/components/Navbar";
 
@@ -25,23 +25,36 @@ export default function ModelDetailPage({
   useEffect(() => {
     window.scrollTo(0, 0);
     setLogoError(false);
-    if (resolvedParams?.slug) {
-      const cleanId = resolvedParams.slug.toLowerCase().trim();
-      fetchApi<{ status: string, data: any }>(`/api/v1/models/${cleanId}`)
-        .then(response => {
-          if (response.status === "success" && response.data) {
-            setModel(response.data);
-          } else {
-            setModel(null);
-          }
-          setLoading(false);
-        })
-        .catch(err => {
-        console.error("Failed to load model:", err);
-        setLoading(false);
-      });
+    if (!resolvedParams?.slug) return;
+
+    const cleanId = resolvedParams.slug.toLowerCase().trim();
+
+    // ── Fast path: serve from list cache immediately ──
+    const cached = getCachedModels();
+    const cachedModel = cached?.find(
+      (m) => m.slug?.toLowerCase() === cleanId || m.id?.toLowerCase() === cleanId
+    );
+    if (cachedModel) {
+      setModel(cachedModel);
+      setLoading(false);
     }
+
+    // ── Always fetch full detail for freshest data ──
+    fetchApi<{ status: string, data: any }>(`/api/v1/models/${cleanId}`)
+      .then(response => {
+        if (response.status === "success" && response.data) {
+          setModel(response.data);
+        } else if (!cachedModel) {
+          setModel(null);
+        }
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error("Failed to load model:", err);
+        if (!cachedModel) setLoading(false);
+      });
   }, [resolvedParams?.slug]);
+
   
   const benchmarkArray = useMemo(() => {
     if (!model || !model.benchmarkScore) return [];
