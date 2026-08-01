@@ -39,6 +39,7 @@ export default function Navbar({
   const isTasksActive = pathname.startsWith("/tasks");
   const isBenchmarksActive = pathname.startsWith("/benchmarks");
   const isModelsActive = pathname.startsWith("/models");
+  //const isOrganizationsActive = pathname.startsWith("/organizations");
 
   const isHomePage = pathname === "/";
   const isCategoryPage = pathname.startsWith("/category/");
@@ -210,23 +211,15 @@ export default function Navbar({
         <div className={`hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center justify-center ${
           usesHomepageSearchPresentation ? "w-[360px]" : "w-[240px] xl:w-[400px]"
         }`}>
-          <AnimatePresence>
-            {shouldShowSearch && (
-              <motion.div
-                initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                transition={{ duration: 0.25, ease: "easeOut" }}
-                className="w-full"
-              >
-                <SearchBar
-                  variant={usesHomepageSearchPresentation ? "homepage" : "compact"}
-                  placeholder="Search..."
-                  initialQuery=""
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {shouldShowSearch && (
+            <div className="w-full">
+              <SearchBar
+                variant={usesHomepageSearchPresentation ? "homepage" : "compact"}
+                placeholder="Search..."
+                initialQuery=""
+              />
+            </div>
+          )}
         </div>
 
         {/* Center — Nav Links (Desktop) */}
@@ -275,6 +268,17 @@ export default function Navbar({
           >
             Models
           </Link>
+          {/* <Link
+  href="/organizations"
+  data-text="Organizations"
+  className={`text-[13px] transition-colors no-underline before:content-[attr(data-text)] before:block before:font-bold before:h-0 before:overflow-hidden before:invisible before:select-none text-center flex flex-col justify-center ${
+    isOrganizationsActive
+      ? "text-[#F55036] font-bold"
+      : "text-[#555555] font-medium hover:text-[#F55036]"
+  }`}
+>
+  Organizations
+</Link> */}
         </div>
 
         {/* Right (Desktop) */}
