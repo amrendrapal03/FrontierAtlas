@@ -44,6 +44,8 @@ export const getBenchmarkBySlug = async (prisma: PrismaClient, slug: string) => 
               githubStars: true,
               citationCount: true,
               publicationDate: true,
+              thumbnailUrl: true,
+              arxivId: true,
             },
           },
         },
@@ -58,6 +60,8 @@ export const getBenchmarkBySlug = async (prisma: PrismaClient, slug: string) => 
               githubStars: true,
               citationCount: true,
               publicationDate: true,
+              thumbnailUrl: true,
+              arxivId: true,
             },
           },
         },
@@ -83,6 +87,8 @@ export const getBenchmarkBySlug = async (prisma: PrismaClient, slug: string) => 
         githubStars: true,
         citationCount: true,
         publicationDate: true,
+        thumbnailUrl: true,
+        arxivId: true,
       },
     });
 
@@ -126,6 +132,8 @@ export const getBenchmarkBySlug = async (prisma: PrismaClient, slug: string) => 
         githubStars: true,
         citationCount: true,
         publicationDate: true,
+        thumbnailUrl: true,
+        arxivId: true,
       },
     });
 

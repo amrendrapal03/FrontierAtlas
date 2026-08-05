@@ -1,12 +1,74 @@
 "use client";
 
-import { useMemo } from "react";
+import { useState } from "react";
 import { useParams } from "next/navigation";
-import { ChevronRight, ArrowLeft } from "lucide-react";
+import { ChevronRight, ArrowLeft, FileText } from "lucide-react";
+import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Link from "next/link";
 import { useBenchmarkDetail, type BenchmarkDetailRanking } from "@/lib/benchmarks";
 import { atlasUiFont } from "@/lib/fonts";
+
+/* ─────────────────────────────────────────────────────────────────
+   PAPER THUMBNAIL
+───────────────────────────────────────────────────────────────── */
+const PLACEHOLDER_COLORS = [
+  ["#fff5f2", "#ff4d20"],
+  ["#eff6ff", "#2563eb"],
+  ["#f0fdf4", "#16a34a"],
+  ["#faf5ff", "#7c3aed"],
+  ["#fff7ed", "#ea580c"],
+  ["#ecfeff", "#0891b2"],
+  ["#fdf4ff", "#a21caf"],
+] as const;
+
+function RankingThumbnail({ paper }: { paper: BenchmarkDetailRanking["paper"] }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  // Resolve best thumbnail URL: stored one first, then arxiv fallback
+  const thumbSrc = paper.thumbnailUrl && paper.thumbnailUrl !== "FAILED_404"
+    ? (paper.thumbnailUrl.startsWith("/9j/") || paper.thumbnailUrl.startsWith("iVBORw0KGgo")
+        ? `data:image/jpeg;base64,${paper.thumbnailUrl}`
+        : paper.thumbnailUrl)
+    : paper.arxivId
+      ? `https://arxiv.org/html/${paper.arxivId}/thumbnail.png`
+      : null;
+
+  const colorIdx = (paper.title?.charCodeAt(0) ?? 0) % PLACEHOLDER_COLORS.length;
+  const [bg, fg] = PLACEHOLDER_COLORS[colorIdx];
+  const initials = (paper.title ?? "?")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+
+  if (thumbSrc && !imgFailed) {
+    return (
+      <Image
+        src={thumbSrc}
+        alt={paper.title}
+        width={52}
+        height={68}
+        className="w-full h-full object-cover"
+        onError={() => setImgFailed(true)}
+        unoptimized
+      />
+    );
+  }
+
+  return (
+    <div
+      className="w-full h-full flex flex-col items-center justify-center gap-1"
+      style={{ background: bg }}
+    >
+      <FileText size={14} style={{ color: fg }} />
+      <span className="text-[9px] font-bold" style={{ color: fg }}>
+        {initials}
+      </span>
+    </div>
+  );
+}
 
 /* ─────────────────────────────────────────────────────────────────
    HELPERS
@@ -46,6 +108,7 @@ function LeaderboardTable({ rankings }: { rankings: BenchmarkDetailRanking[] }) 
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
             <tr>
+              <th className="px-4 py-4 font-bold text-[11px] uppercase tracking-wider w-[68px]">Preview</th>
               {/* Reduced padding to px-4 to save space; added whitespace-nowrap to number columns */}
               <th className="px-4 py-4 font-bold text-[11px] uppercase tracking-wider w-12 whitespace-nowrap">Rank</th>
               <th className="px-4 py-4 font-bold text-[11px] uppercase tracking-wider min-w-[150px]">Model</th>
@@ -60,7 +123,7 @@ function LeaderboardTable({ rankings }: { rankings: BenchmarkDetailRanking[] }) 
           <tbody className="divide-y divide-slate-100">
             {rankings.filter(r => r && r.paper).length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-14 text-center text-slate-500 font-medium">No submissions yet.</td>
+                <td colSpan={9} className="px-4 py-14 text-center text-slate-500 font-medium">No submissions yet.</td>
               </tr>
             ) : (
               rankings.filter(r => r && r.paper).map(r => {
@@ -69,6 +132,12 @@ function LeaderboardTable({ rankings }: { rankings: BenchmarkDetailRanking[] }) 
                 const pct = (score / maxScore) * 100;
                 return (
                   <tr key={r.id} className="hover:bg-slate-50/60 transition-colors group">
+                    {/* Thumbnail */}
+                    <td className="px-3 py-2">
+                      <div className="w-[44px] h-[58px] rounded overflow-hidden border border-slate-200 shadow-sm flex-shrink-0">
+                        <RankingThumbnail paper={r.paper} />
+                      </div>
+                    </td>
                     <td className="px-4 py-4 whitespace-nowrap">
                       <span className="text-sm font-bold text-slate-500">{r.rank}</span>
                     </td>

@@ -29,6 +29,8 @@ export interface BenchmarkDetailRanking {
     githubStars: number;
     citationCount: number;
     publicationDate: string | null;
+    thumbnailUrl?: string | null;
+    arxivId?: string | null;
   };
 }
 
