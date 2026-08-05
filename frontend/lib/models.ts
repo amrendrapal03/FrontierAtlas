@@ -255,6 +255,24 @@ export function getCachedModelFacets(): ModelFacets | null {
   return getCached<ModelFacets>('models_facets');
 }
 
+export function getCachedModelBySlug(slug: string): ModelItem | null {
+  if (!slug) return null;
+  const cleanSlug = slug.toLowerCase().trim();
+  // Search across all cached list variants for a matching entry
+  for (const [key, value] of modelsCache.entries()) {
+    if (!key.startsWith('models_')) continue;
+    const list = Array.isArray(value) ? value : null;
+    if (!list) continue;
+    const match = list.find(
+      (m: ModelItem) =>
+        m.slug?.toLowerCase() === cleanSlug ||
+        m.id?.toLowerCase() === cleanSlug
+    );
+    if (match) return match;
+  }
+  return null;
+}
+
 export async function getModelBySlug(slug: string): Promise<ModelDetail> {
   const response = await fetchApi<GetModelBySlugResponse>(`/api/v1/models/${encodeURIComponent(slug)}`);
   const data = response.data;
