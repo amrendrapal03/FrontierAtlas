@@ -1,0 +1,45 @@
+# =============================================================================
+# FrontierAtlas Backend — Cloudflare Worker Secrets (local dev)
+# =============================================================================
+# Copy this file to .dev.vars for `wrangler dev` local development.
+# For production, set these via `wrangler secret put <KEY>` or the Cloudflare
+# dashboard.
+# =============================================================================
+
+# ---------------------------
+# Database (required)
+# ---------------------------
+# Neon/PostgreSQL connection string. Must be a valid connection URL.
+
+SHARD_1_DATABASE_URL=
+
+SHARD_2_DATABASE_URL=
+
+SHARD_3_DATABASE_URL=
+
+SHARD_4_DATABASE_URL=
+
+SHARD_5_DATABASE_URL=
+
+# ---------------------------
+# Authentication (required if auth endpoints are used)
+# ---------------------------
+# JWT signing secrets — generate with: openssl rand -base64 32
+JWT_ACCESS_SECRET="your-access-secret-here"
+JWT_REFRESH_SECRET="your-refresh-secret-here"
+
+# ---------------------------
+# Query Router
+# ---------------------------
+# Timeout in milliseconds applied to every database shard query.
+# If not set, defaults to 30000ms in development and 5000ms in production.
+# QUERY_TIMEOUT_MS=30000
+
+# ---------------------------
+# Optional
+# ---------------------------
+# Number of bcrypt salt rounds. Defaults to 12 if not set.
+# BCRYPT_SALT_ROUNDS=12
+
+# Set to "production" for secure cookies (sameSite, secure flags).
+# NODE_ENV=production
