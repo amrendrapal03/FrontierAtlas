@@ -17,7 +17,7 @@ export default function ChatPageContent() {
   const [activeId, setActiveId] = useState("");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [model, setModel] = useState("auto");
+
 
   useEffect(() => {
     try {
@@ -28,13 +28,13 @@ export default function ChatPageContent() {
         if (parsed[0]) setActiveId(parsed[0].id);
         return;
       }
-    } catch {}
+    } catch { }
     const first: Chat = { id: "c1", title: "Welcome", msgs: [{ role: "ai", text: "Hi! I'm Frontier Atlas AI Chat (v1.1). Pick a prompt below or type your own. Backend API scaffold done today, real AI next." }] };
     setChats([first]); setActiveId(first.id);
   }, []);
 
   useEffect(() => {
-    try { localStorage.setItem("fa_chats", JSON.stringify(chats)); } catch {}
+    try { localStorage.setItem("fa_chats", JSON.stringify(chats)); } catch { }
   }, [chats]);
 
   const active = chats.find(c => c.id === activeId);
@@ -54,13 +54,15 @@ export default function ChatPageContent() {
       : c);
     setChats(updated);
     // Try backend first, fallback to placeholder if backend not running yet
+    // Real AI via Next.js /api/chat (OpenRouter), fallback to placeholder
     let reply = "";
     try {
-      const { fetchApi } = await import("@/lib/api");
-      const data: any = await fetchApi("api/v1/chat", { method: "POST", body: JSON.stringify({ message: t }) });
-      reply = data?.data?.reply || data?.reply || "";
+      const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: t }) });
+      const d = await r.json();
+      reply = d?.reply || "";
+      if (!reply && d?.error) reply = `AI error: ${d.error}`;
     } catch { reply = ""; }
-    if (!reply) reply = `Got it (${model}): "${t}"\n\nBackend /api/v1/chat scaffold created today (provider-neutral). Real Groq + DB history next.`;
+        if (!reply) reply = `AI starting up — please try again in a moment.`;
     setChats(c => c.map(x => x.id === activeId ? { ...x, msgs: [...x.msgs, { role: "ai" as const, text: reply }] } : x));
     setSending(false);
   }
@@ -81,12 +83,10 @@ export default function ChatPageContent() {
                 </button>
               ))}
             </div>
-            <div className="mt-3 text-[11px] text-gray-400">Model</div>
-            <select value={model} onChange={e => setModel(e.target.value)} className="mt-1 text-[13px] border rounded-lg px-2 py-1.5">
-              <option value="auto">Auto</option>
-              <option value="groq">Groq (Phase 2)</option>
-              <option value="openai">OpenAI (Phase 2)</option>
-            </select>
+                       <div className="mt-3 rounded-xl bg-[#F1EFE9] p-2.5 text-[11px] text-gray-600">
+              <div className="font-semibold text-[#111]">Nemotron 3 Ultra</div>
+              <div>Free via OpenRouter</div>
+            </div>
           </div>
           <div className="flex-1 flex flex-col bg-white rounded-2xl border p-4 overflow-hidden">
             <h1 className="text-[20px] font-bold">AI Chat <span className="text-[12px] font-normal text-gray-500">v1.1 by Aniket</span></h1>
@@ -99,7 +99,7 @@ export default function ChatPageContent() {
               {(active?.msgs || []).length === 0 && <div className="text-[13px] text-gray-500 text-center mt-10">Start with a prompt above ↑</div>}
               {(active?.msgs || []).map((m, i) => (
                 <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-[14px] ${m.role === "user" ? "bg-black text-white" : "bg-[#F1EFE9]"}`}>{m.text}</div>
+                  <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-[14px] select-text ${m.role === "user" ? "bg-black text-white selection:bg-white selection:text-black" : "bg-[#F1EFE9] text-[#111] selection:bg-black selection:text-white"}`}>{m.text}</div>
                 </div>
               ))}
               {sending && <div className="text-[13px] text-gray-500">Typing…</div>}
