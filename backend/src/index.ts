@@ -1,3 +1,4 @@
+import chatRoutes from "./routes/chat.routes.js";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { PrismaClient } from "./generated/prisma/client.js";
