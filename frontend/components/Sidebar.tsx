@@ -26,7 +26,6 @@ import {
   PlugsConnected,
   Cube,
   Target,
-  PaperPlaneTilt,
   type Icon,
 } from "@phosphor-icons/react";
 
@@ -438,7 +437,6 @@ export default function Sidebar({
       "/methods/lora",
       "/methods/rlhf",
       "/methods",
-      "/submit",
     ];
 
     routes.forEach((route) => {
@@ -465,17 +463,8 @@ export default function Sidebar({
 
       <div className="px-2 pt-1 space-y-1">
 
-        {/* SUBMIT */}
-        <SidebarItem
-          item={{ label: "Submit", slug: "submit", icon: PaperPlaneTilt, color: "#F55036" }}
-          isActive={pathname === "/submit"}
-          onClick={() => {
-            setActiveItem("Submit");
-            onItemClick?.();
-          }}
-          href="/submit"
-        />
-
+    
+      
 
         {/* ======================================================
             DISCOVER

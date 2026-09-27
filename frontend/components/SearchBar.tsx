@@ -44,15 +44,15 @@ export default function SearchBar({
       // Fetch a larger pool of results to ensure we capture the research fields
       const papers = await searchPapers(q);
 
-const results: SearchResult[] = papers.slice(0, 6).map((paper) => ({
-  type: "papers",
-  id: String(paper.id),
-  title: paper.title,
-  slug: paper.slug,
-  subtitle: `${paper.citations} citation${paper.citations !== 1 ? "s" : ""}`,
-}));
+      const results: SearchResult[] = papers.slice(0, 6).map((paper) => ({
+        type: "papers",
+        id: String(paper.id),
+        title: paper.title,
+        slug: paper.slug,
+        subtitle: `${paper.citations} citation${paper.citations !== 1 ? "s" : ""}`,
+      }));
 
-setSuggestions(results);
+      setSuggestions(results);
     } catch (error) {
       console.error("Failed to fetch suggestions:", error);
       setSuggestions([]);
@@ -174,32 +174,30 @@ setSuggestions(results);
 
   return (
     <div
-  ref={containerRef}
- className={`relative ${
-  variant === "compact"
-    ? "w-full max-w-[360px]"
-    : "w-full max-w-[640px] mx-auto"
-}`}
->
-        <motion.form
-          layoutId={layoutIdPrefix ? `${layoutIdPrefix}-container` : undefined}
-          transition={{ type: "spring", stiffness: 250, damping: 25 }}
-          onSubmit={handleSubmit}
-          className={`relative flex items-center px-3 md:px-5 bg-white border border-[#E5E5E0] h-10 md:h-12
+      ref={containerRef}
+      className={`relative ${variant === "compact"
+          ? "w-full max-w-[360px]"
+          : "w-full max-w-[640px] mx-auto"
+        }`}
+    >
+      <motion.form
+        layoutId={layoutIdPrefix ? `${layoutIdPrefix}-container` : undefined}
+        transition={{ type: "spring", stiffness: 250, damping: 25 }}
+        onSubmit={handleSubmit}
+        className={`relative flex items-center px-3 md:px-5 bg-white border border-[#E5E5E0] ${variant === "default" ? "h-10 md:h-12" : "h-9 md:h-10"}
   shadow-[0_8px_30px_rgb(0,0,0,0.06)]
   hover:shadow-[0_12px_32px_rgb(0,0,0,0.10)]
   focus-within:border-[#FF5A1F]/40
   focus-within:shadow-[0_0_0_3px_rgba(255,90,31,0.08)]
   transition-all duration-200
   rounded-full`}
-        >
-          <motion.div
-            layoutId={layoutIdPrefix ? `${layoutIdPrefix}-icon` : undefined}
-            transition={{ type: "spring", stiffness: 250, damping: 25 }}
-            className={`flex items-center text-[#737373] shrink-0 ${
-              isHomepagePresentation ? "mr-2 md:mr-3" : "mr-2 md:mr-3"
+      >
+        <motion.div
+          layoutId={layoutIdPrefix ? `${layoutIdPrefix}-icon` : undefined}
+          transition={{ type: "spring", stiffness: 250, damping: 25 }}
+          className={`flex items-center text-[#737373] shrink-0 ${isHomepagePresentation ? "mr-2 md:mr-3" : "mr-2 md:mr-3"
             }`}
-          >
+        >
           <Search
             size={variant === "compact" ? 16 : 18}
             className={isHomepagePresentation ? "md:w-[20px] md:h-[20px]" : undefined}
@@ -215,11 +213,10 @@ setSuggestions(results);
           onFocus={() => setShowSuggestions(true)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className={`bg-transparent outline-none flex-1 text-[#111111] placeholder:text-[#737373] min-w-0 pr-10 text-left h-full ${
-           variant === "compact"
-  ? "text-[12px] md:text-[13px]"
-  : isHomepagePresentation ? "text-[12px] md:text-[14px] truncate mr-2" : "text-[13px] md:text-[15px]"
-          }`}
+          className={`bg-transparent outline-none flex-1 text-[#111111] placeholder:text-[#737373] min-w-0 pr-10 text-left h-full ${variant === "compact"
+              ? "text-[12px] md:text-[13px]"
+              : isHomepagePresentation ? "text-[12px] md:text-[14px] truncate mr-2" : "text-[13px] md:text-[15px]"
+            }`}
           aria-label="Search"
           aria-autocomplete="list"
           aria-controls="search-suggestions"
@@ -248,7 +245,7 @@ setSuggestions(results);
             <X size={variant === "compact" ? 16 : 18} />
           </button>
         )}
-        
+
       </motion.form>
 
       {/* Suggestions Dropdown */}
@@ -285,18 +282,16 @@ overflow-y-auto
                 key={`${suggestion.type}-${suggestion.id}`}
                 role="option"
                 aria-selected={index === selectedIndex}
-                className={`border-b border-[#EBEBE6] last:border-b-0 ${
-                  index === selectedIndex
+                className={`border-b border-[#EBEBE6] last:border-b-0 ${index === selectedIndex
                     ? "bg-[#F8F7F2]"
                     : "hover:bg-[#F8F7F2]"
-                }`}
+                  }`}
               >
                 <Link
                   href={href}
                   onClick={() => setShowSuggestions(false)}
-                  className={`flex items-start gap-3 cursor-pointer transition-colors block w-full h-full ${
-                    isHomepagePresentation ? "px-4 md:px-5 py-3" : "px-4 py-3"
-                  }`}
+                  className={`flex items-start gap-3 cursor-pointer transition-colors block w-full h-full ${isHomepagePresentation ? "px-4 md:px-5 py-3" : "px-4 py-3"
+                    }`}
                 >
                   {isHomepagePresentation ? (
                     <div className="flex flex-col gap-1 text-left">
@@ -312,7 +307,7 @@ overflow-y-auto
                   ) : (
                     <>
                       <div
-  className="
+                        className="
     w-10
     h-10
     rounded-xl
@@ -322,19 +317,19 @@ overflow-y-auto
     justify-center
     shrink-0
   "
->
-  <span className="text-base">
-    {getSuggestionIcon(suggestion.type)}
-  </span>
-</div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-3">
-  <span className="flex-1 text-[15px] font-semibold text-[#111111] leading-6 truncate">
-    {suggestion.title}
-  </span>
+                      >
+                        <span className="text-base">
+                          {getSuggestionIcon(suggestion.type)}
+                        </span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-3">
+                          <span className="flex-1 text-[15px] font-semibold text-[#111111] leading-6 truncate">
+                            {suggestion.title}
+                          </span>
 
-  <span
-    className="
+                          <span
+                            className="
       shrink-0
       rounded-full
       bg-[#F5F5F4]
@@ -346,16 +341,16 @@ overflow-y-auto
       tracking-wide
       text-[#737373]
     "
-  >
-    {getSuggestionTypeLabel(suggestion.type)}
-  </span>
-</div>
-                    {suggestion.subtitle && (
-                      <p className="mt-1 text-[13px] text-[#6B7280] leading-5">
-  {suggestion.subtitle}
-</p>
-                    )}
-                  </div>
+                          >
+                            {getSuggestionTypeLabel(suggestion.type)}
+                          </span>
+                        </div>
+                        {suggestion.subtitle && (
+                          <p className="mt-1 text-[13px] text-[#6B7280] leading-5">
+                            {suggestion.subtitle}
+                          </p>
+                        )}
+                      </div>
                     </>
                   )}
                 </Link>
