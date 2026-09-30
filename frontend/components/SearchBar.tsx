@@ -89,7 +89,7 @@ export default function SearchBar({
       } else {
         setSuggestions([]);
       }
-    }, 60); // Slightly tightened debounce for snappier response
+    }, 300); // Slightly tightened debounce for snappier response
 
     return () => clearTimeout(timer);
   }, [query, fetchSuggestions]);
