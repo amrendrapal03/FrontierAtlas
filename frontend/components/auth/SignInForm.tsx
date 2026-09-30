@@ -20,11 +20,9 @@ export default function SignInForm() {
     setLoading(true);
 
     try {
-      const defaultApiUrl = "https://frontieratlas-backend.morningsignal-india.workers.dev";
-      const API_BASE = process.env.NODE_ENV === "development"
-        ? ""
-        : (process.env.NEXT_PUBLIC_API_URL || defaultApiUrl).replace(/\/$/, "");
-
+      // Always same-origin: Next.js rewrites /api/* to the backend,
+      // keeping the session cookie first-party on every deployment.
+      const API_BASE = "";
       const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
