@@ -105,7 +105,7 @@ export default function Navbar({
             className="flex items-center justify-center lg:justify-start cursor-pointer absolute left-1/2 -translate-x-1/2 lg:relative lg:left-auto lg:-translate-x-0 w-[160px] sm:w-[200px] xl:w-[240px] h-12 xl:h-14"
           >
             <img
-              src="https://frontieratlas.pages.dev/logo.png"
+              src="/logo.png"
               alt="Frontier Atlas"
               className="w-full h-full object-contain object-center lg:object-left"
             />
@@ -247,14 +247,26 @@ export default function Navbar({
             >
               Organizations
             </Link>
+
+            {/* Brief */}
+            <a
+              href="https://brief.frontieratlas.co/"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-text="Brief"
+              className="text-[13px] transition-colors no-underline before:content-[attr(data-text)] before:block before:font-bold before:h-0 before:overflow-hidden before:invisible before:select-none text-center flex flex-col justify-center text-[#555555] font-medium hover:text-[#F55036]"
+            >
+              Brief
+            </a>
+
             {/* Submit */}
-<Link
-  href="/submit"
-  data-text="Submit"
-  className="text-[13px] transition-colors no-underline before:content-[attr(data-text)] before:block before:font-bold before:h-0 before:overflow-hidden before:invisible before:select-none text-center flex flex-col justify-center text-[#555555] font-medium hover:text-[#F55036]"
->
-  Submit
-</Link>
+            <Link
+              href="/submit"
+              data-text="Submit"
+              className="text-[13px] transition-colors no-underline before:content-[attr(data-text)] before:block before:font-bold before:h-0 before:overflow-hidden before:invisible before:select-none text-center flex flex-col justify-center text-[#555555] font-medium hover:text-[#F55036]"
+            >
+              Submit
+            </Link>
 
                         {/* Login */}
             <Link
@@ -314,7 +326,7 @@ export default function Navbar({
             className="relative block w-[170px] h-10 cursor-pointer"
           >
             <img
-              src="https://frontieratlas.pages.dev/logo.png"
+              src="/logo.png"
               alt="Frontier Atlas"
               className="w-full h-full object-contain object-left"
             />
