@@ -27,6 +27,10 @@ const footerSections = [
     title: "CONNECT",
     links: [
       {
+        label: "Brief",
+        href: "https://brief.frontieratlas.co/",
+      },
+      {
         label: "X / Twitter",
         href: "#",
       },
@@ -53,7 +57,7 @@ const footerSections = [
       },
       {
         label: "Newsletter",
-        href: "https://brief.graphone.co/",
+        href: "https://brief.frontieratlas.co/",
       },
       {
         label: "AI Tools",
