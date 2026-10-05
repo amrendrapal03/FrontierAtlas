@@ -138,7 +138,7 @@ export default function HeroSection({
         {!isScrolled && (
           <motion.div 
             ref={searchRef} 
-            className="w-full max-w-[640px] relative shadow-[0_8px_30px_rgb(0,0,0,0.06)] rounded-full bg-white border border-[#E5E5E0] flex items-center px-3 md:px-5 h-10 md:h-12 mb-3 md:mb-4 hover:shadow-[0_12px_32px_rgb(0,0,0,0.10)] focus-within:border-[#FF5A1F]/40 focus-within:shadow-[0_0_0_3px_rgba(255,90,31,0.08)] transition-all duration-200 mx-auto origin-top z-50"
+            className="w-[80%] sm:w-full max-w-[640px] relative shadow-[0_8px_30px_rgb(0,0,0,0.06)] rounded-full bg-white border border-[#E5E5E0] flex items-center px-3 md:px-5 h-10 md:h-12 mb-3 md:mb-4 hover:shadow-[0_12px_32px_rgb(0,0,0,0.10)] focus-within:border-[#FF5A1F]/40 focus-within:shadow-[0_0_0_3px_rgba(255,90,31,0.08)] transition-all duration-200 mx-auto origin-top z-50"
           >
           <motion.div className="flex items-center text-[#737373] mr-2 md:mr-3 shrink-0">
             <Search className="w-[16px] h-[16px] md:w-[20px] md:h-[20px]" />

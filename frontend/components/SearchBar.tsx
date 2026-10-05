@@ -195,8 +195,10 @@ export default function SearchBar({
       ref={containerRef}
       className={`relative ${
         variant === "compact"
-          ? "w-full max-w-[360px]"
-          : "w-[90%] max-w-[640px] mx-auto"
+          ? "w-full max-w-[288px] sm:max-w-[360px]"
+          : isHomepagePresentation
+          ? "w-full max-w-[288px] sm:max-w-[360px]"
+          : "w-[72%] sm:w-[90%] max-w-[640px] mx-auto"
       }`}
     >
       <motion.form
