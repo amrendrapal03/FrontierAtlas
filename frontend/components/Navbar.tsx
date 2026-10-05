@@ -75,10 +75,10 @@ export default function Navbar({
       <header className="font-sans sticky top-0 w-full z-50 shrink-0 transition-all duration-300">
         {/* ================= MOBILE TOP NAV (ABOVE LOGO) ================= */}
         <div
-          className="lg:hidden w-full bg-[#F8F7F2]/95 backdrop-blur-md border-b border-[#E5E5E0] overflow-x-auto hide-scroll px-3 pt-6 pb-2.5 shrink-0"
+          className="lg:hidden w-full bg-[#F8F7F2]/95 backdrop-blur-md border-b border-[#E5E5E0] overflow-x-auto hide-scroll px-1.5 min-[360px]:px-2 min-[390px]:px-2.5 sm:px-4 pt-6 pb-2.5 shrink-0"
           style={{ paddingTop: "max(1.5rem, env(safe-area-inset-top, 24px))" }}
         >
-          <div className="flex items-center justify-center min-w-max mx-auto gap-2 min-[375px]:gap-2.5 min-[410px]:gap-3 sm:gap-4 px-2">
+          <div className="flex items-center justify-center w-full max-w-full mx-auto gap-1.5 min-[360px]:gap-2 min-[410px]:gap-2.5 sm:gap-4">
             {/* Tasks */}
             <Link
               href="/tasks"
@@ -92,7 +92,7 @@ export default function Navbar({
                   .then((m) => m.getTaskPaperCounts())
                   .catch(() => {});
               }}
-              className={`text-[10px] min-[375px]:text-[10.5px] min-[410px]:text-[11px] transition-colors whitespace-nowrap ${
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
                 isTasksActive
                   ? "text-[#F55036] font-bold"
                   : "text-[#555555] font-medium hover:text-[#F55036]"
@@ -114,7 +114,7 @@ export default function Navbar({
                   .then((m) => m.prefetchMethods())
                   .catch(() => {});
               }}
-              className={`text-[10px] min-[375px]:text-[10.5px] min-[410px]:text-[11px] transition-colors whitespace-nowrap ${
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
                 isMethodsActive
                   ? "text-[#F55036] font-bold"
                   : "text-[#555555] font-medium hover:text-[#F55036]"
@@ -136,7 +136,7 @@ export default function Navbar({
                   .then((m) => m.getBenchmarks())
                   .catch(() => {});
               }}
-              className={`text-[10px] min-[375px]:text-[10.5px] min-[410px]:text-[11px] transition-colors whitespace-nowrap ${
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
                 isBenchmarksActive
                   ? "text-[#F55036] font-bold"
                   : "text-[#555555] font-medium hover:text-[#F55036]"
@@ -158,7 +158,7 @@ export default function Navbar({
                   .then((m) => m.getModels({ limit: 50 }))
                   .catch(() => {});
               }}
-              className={`text-[10px] min-[375px]:text-[10.5px] min-[410px]:text-[11px] transition-colors whitespace-nowrap ${
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
                 isModelsActive
                   ? "text-[#F55036] font-bold"
                   : "text-[#555555] font-medium hover:text-[#F55036]"
@@ -172,7 +172,7 @@ export default function Navbar({
               href="/organizations"
               onMouseEnter={prefetchOrganizationDirectory}
               onTouchStart={prefetchOrganizationDirectory}
-              className={`text-[10px] min-[375px]:text-[10.5px] min-[410px]:text-[11px] transition-colors whitespace-nowrap ${
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
                 isOrganizationsActive
                   ? "text-[#F55036] font-bold"
                   : "text-[#555555] font-medium hover:text-[#F55036]"
@@ -186,7 +186,7 @@ export default function Navbar({
               href="https://brief.frontieratlas.co/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[10px] min-[375px]:text-[10.5px] min-[410px]:text-[11px] transition-colors whitespace-nowrap text-[#555555] font-medium hover:text-[#F55036]"
+              className="text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap text-[#555555] font-medium hover:text-[#F55036]"
             >
               Brief
             </a>
@@ -194,7 +194,7 @@ export default function Navbar({
             {/* Submit */}
             <Link
               href="/submit"
-              className={`text-[10px] min-[375px]:text-[10.5px] min-[410px]:text-[11px] transition-colors whitespace-nowrap ${
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
                 isSubmitActive
                   ? "text-[#F55036] font-bold"
                   : "text-[#555555] font-medium hover:text-[#F55036]"
