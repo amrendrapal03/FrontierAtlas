@@ -4,7 +4,8 @@ import { redisManager } from "../lib/redis.js";
 
 // In-memory cache for ultra-fast (0ms) global search responses
 const localGlobalSearchCache = new Map<string, { data: any; expiresAt: number }>();
-const GLOBAL_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const GLOBAL_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes, matches the Redis TTL below
+const GLOBAL_EMPTY_CACHE_TTL_MS = 2 * 60 * 1000; // shorter for no-hit queries, as in paper search
 const MAX_GLOBAL_CACHE_SIZE = 2000;
 
 const setLocalGlobalCache = (key: string, data: any, ttlMs: number = GLOBAL_CACHE_TTL_MS) => {
@@ -213,12 +214,13 @@ export const globalSearch = async (
     };
   });
 
-  // 4. Cache in local memory
-  setLocalGlobalCache(cacheKey, results);
+  // 4. Cache in local memory: 5 min for results, 2 min for empty queries
+  const hasResults = Object.values(results).some((group) => Array.isArray(group) && group.length > 0);
+  setLocalGlobalCache(cacheKey, results, hasResults ? GLOBAL_CACHE_TTL_MS : GLOBAL_EMPTY_CACHE_TTL_MS);
 
   // 5. Asynchronously cache in Redis without blocking
   try {
-    redis.set(cacheKey, JSON.stringify(results), { ex: 300 }).catch(() => {});
+    redis.set(cacheKey, JSON.stringify(results), { ex: hasResults ? 300 : 120 }).catch(() => {});
   } catch {
     // Non-blocking
   }
