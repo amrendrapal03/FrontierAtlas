@@ -54,11 +54,12 @@ export default function SearchBar({
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
-    abortControllerRef.current = new AbortController();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     setLoading(true);
     try {
-      const papers = await searchPapers(trimmedQuery);
+      const papers = await searchPapers(trimmedQuery, controller.signal);
 
       const results: SearchResult[] = papers.slice(0, 6).map((paper) => ({
         type: "papers",
@@ -89,7 +90,7 @@ export default function SearchBar({
       } else {
         setSuggestions([]);
       }
-    }, 60); // Slightly tightened debounce for snappier response
+    }, 300); // Wait for typing to pause so each keystroke doesn't hit the API
 
     return () => clearTimeout(timer);
   }, [query, fetchSuggestions]);

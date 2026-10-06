@@ -1187,7 +1187,7 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
   return fetchPromise;
 }
 
-export async function searchPapers(query: string): Promise<Paper[]> {
+export async function searchPapers(query: string, signal?: AbortSignal): Promise<Paper[]> {
   if (!query.trim()) return [];
 
   try {
@@ -1198,10 +1198,13 @@ export async function searchPapers(query: string): Promise<Paper[]> {
         papers: Record<string, unknown>[];
       };
     }>(
-      `/api/v1/research-papers/search?q=${encodeURIComponent(query)}`
+      `/api/v1/research-papers/search?q=${encodeURIComponent(query)}`,
+      { signal }
     );
     return (response.data?.papers || []).map(mapBackendPaper);
   } catch (error) {
+    // A cancelled request is superseded by a newer one; don't run the fallback fetch for it.
+    if ((error as Error)?.name === 'AbortError') throw error;
     console.warn('Backend search unavailable, falling back to client-side filtering', error);
     // Fallback: fetch all and filter locally
     try {

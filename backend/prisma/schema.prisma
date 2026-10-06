@@ -68,13 +68,12 @@ model Paper {
   summaries              Summary[]
   savedPapers            SavedPaper[]
 
-  // Performance indexes to prevent full table scans on sorts and feeds
-  @@index([publicationDate])
-  @@index([citationCount])
-  @@index([githubStars])
-  @@index([trendingScore])
-  @@index([publicationDate(sort: Desc), githubStars(sort: Desc)])
-  @@index([githubStars(sort: Desc), citationCount(sort: Desc)])
+  // Feed sort indexes, one per orderSql branch in paper.service.ts.
+  // The real definitions use DESC NULLS LAST, which @@index cannot express;
+  // see migration 20261003130000_feed_sort_nulls_last_indexes.
+  @@index([githubStars(sort: Desc), citationCount(sort: Desc), publicationDate(sort: Desc), slug], map: "papers_feed_stars_idx")
+  @@index([publicationDate(sort: Desc), githubStars(sort: Desc), slug], map: "papers_feed_latest_idx")
+  @@index([citationCount(sort: Desc), githubStars(sort: Desc), publicationDate(sort: Desc), slug], map: "papers_feed_citations_idx")
 
   @@map("papers")
 }
@@ -279,6 +278,7 @@ model Model {
   releaseNotes    String?
   papers          PaperModel[]
 
+  @@index([releaseDate])
   @@map("models")
 }
 
