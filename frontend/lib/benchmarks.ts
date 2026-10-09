@@ -107,7 +107,7 @@ export async function getBenchmarks(): Promise<BenchmarkItem[]> {
             }
           } catch {}
         }
-        return items;
+        return items.length > 0 ? items : MOCK_BENCHMARKS;
       })
       .catch(error => {
         benchmarksCache = null;
@@ -195,24 +195,34 @@ export function prefetchBenchmarkDetail(slug: string) {
   getBenchmarkBySlug(slug).catch(() => {});
 }
 
-export function prefetchBenchmarkList(items: { slug: string }[]) {
+export async function prefetchBenchmarkList(items: BenchmarkItem[]) {
   if (!Array.isArray(items) || items.length === 0) return;
-  const slugs = items.map((i) => i.slug).filter(Boolean);
-  if (slugs.length === 0) return;
 
   const batchSize = 12;
   let index = 0;
 
-  function nextBatch() {
-    if (index >= slugs.length) return;
-    const batch = slugs.slice(index, index + batchSize);
+  while (index < items.length) {
+    const batch = items.slice(index, index + batchSize);
     index += batchSize;
-    Promise.allSettled(batch.map((slug) => prefetchBenchmarkDetail(slug))).then(() => {
-      setTimeout(nextBatch, 15);
-    });
-  }
 
-  nextBatch();
+    await Promise.allSettled(
+      batch.map(async (item) => {
+        if (!item.slug) return;
+
+        const detail = await getBenchmarkBySlug(item.slug);
+
+        if (detail) {
+          item._count = {
+            ...(item._count ?? { rankings: 0, claims: 0 }),
+            rankings: item._count?.rankings ?? detail.rankings?.length ?? 0,
+            claims: detail.claims?.length ?? 0,
+          };
+        }
+      })
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, 15));
+  }
 }
 
 export function useBenchmarkDetail(slug: string) {
@@ -268,3 +278,5 @@ export function useBenchmarkDetail(slug: string) {
 
   return { data, loading };
 }
+
+
