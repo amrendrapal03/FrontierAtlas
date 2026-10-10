@@ -15,10 +15,9 @@ type ProfileUser = {
 };
 
 function getApiBase() {
-  const defaultApiUrl =
-    "https://frontieratlas-backend.morningsignal-india.workers.dev";
-  if (process.env.NODE_ENV === "development") return "";
-  return (process.env.NEXT_PUBLIC_API_URL || defaultApiUrl).replace(/\/$/, "");
+  // Always same-origin: Next.js rewrites /api/* to the backend,
+  // keeping the session cookie first-party on every deployment.
+  return "";
 }
 
 export default function ProfilePage() {

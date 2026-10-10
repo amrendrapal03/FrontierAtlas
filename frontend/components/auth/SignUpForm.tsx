@@ -16,10 +16,9 @@ export default function SignUpForm() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const defaultApiUrl = "https://frontieratlas-backend.morningsignal-india.workers.dev";
-  const API_BASE = process.env.NODE_ENV === "development"
-    ? ""
-    : (process.env.NEXT_PUBLIC_API_URL || defaultApiUrl).replace(/\/$/, "");
+  // Always same-origin: Next.js rewrites /api/* to the backend,
+  // keeping the session cookie first-party on every deployment.
+  const API_BASE = "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
