@@ -1155,7 +1155,9 @@ export default function PaperList({
         setHasMore(cached.hasMore);
         const visibleCached = (normalizedSearchQuery
           ? cached.papers.filter(matchesSearch)
-          : cached.papers).filter(paperHasTags);
+          : cached.papers).filter((p) =>
+          filterParams?.model ? Boolean(p.title && p.slug) : paperHasTags(p)
+        );
         setPapers(visibleCached);
         setLoading(false);
         setHasLoadedOnce(true);
@@ -1179,7 +1181,7 @@ export default function PaperList({
 
         const visiblePapers = (normalizedSearchQuery
           ? result.papers.filter(matchesSearch)
-          : result.papers).filter(paperHasTags);
+          : result.papers).filter(p => filterParams?.model ? Boolean(p.title && p.slug) : paperHasTags(p));
 
         setPage(pageNumber);
         setTotalPapers(result.total);
@@ -1216,6 +1218,20 @@ export default function PaperList({
   const isInitialMount = useRef(true);
   const prevParamsStr = useRef<string>("");
 
+  // Reactive sync when initialPapers prop updates asynchronously (e.g. on model pages)
+  useEffect(() => {
+    if (initialPapers && initialPapers.papers && initialPapers.papers.length > 0) {
+      const visible = initialPapers.papers.filter((p) =>
+        filterParams?.model ? Boolean(p.title && p.slug) : paperHasTags(p)
+      );
+      setPapers(visible);
+      setTotalPapers(initialPapers.total);
+      setHasMore(initialPapers.hasMore);
+      setHasLoadedOnce(true);
+      setLoading(false);
+    }
+  }, [initialPapers, filterParams?.model]);
+
   useEffect(() => {
     const currentParamsStr = `${task ?? "all"}:${method ?? "none"}:${filterParams?.model ?? "none"}:${filterParams?.sort ?? "none"}:${period ?? "all"}:${normalizedSearchQuery}:${itemsPerPage}`;
 
@@ -1230,11 +1246,17 @@ export default function PaperList({
         initialPapers.papers.length > 0 &&
         !normalizedSearchQuery
       ) {
+        const visible = initialPapers.papers.filter((p) =>
+          filterParams?.model ? Boolean(p.title && p.slug) : paperHasTags(p)
+        );
         cacheRef.current.set(
           getCacheKey(initialPapers.page, itemsPerPage),
           initialPapers,
         );
+        setPapers(visible);
         setTotalPapers(initialPapers.total);
+        setHasLoadedOnce(true);
+        setLoading(false);
         if (initialPapers.hasMore) {
           prefetchPage(initialPapers.page + 1);
         }
