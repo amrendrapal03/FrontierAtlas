@@ -368,6 +368,169 @@ export function prefetchModelBySlug(slug: string): void {
   }).catch(() => { });
 }
 
+export * from './modelsData';
+import { FRONTIER_MODELS_DATA, type EnrichedModel } from './modelsData';
+
+function isNoisyCheckpoint(name: string, slug: string): boolean {
+  const trimmed = (name || "").trim();
+  const combined = `${name} ${slug}`.toLowerCase();
+
+  // 1. Filter out pure numbers and table cell artifacts (e.g. "14", "16", "14)", "14+)")
+  if (/^[\d\s\+\)\(\.\-]+$/.test(trimmed) || trimmed.length <= 2) {
+    return true;
+  }
+
+  // 2. Filter out training epochs, checkpoints, and run dumps
+  if (
+    /^\d+\s*epoch/i.test(trimmed) ||
+    combined.includes("spkl") ||
+    combined.includes("checkpoint") ||
+    combined.includes("_sft") ||
+    combined.includes("/sft") ||
+    combined.includes("e0_") ||
+    combined.includes("e1_") ||
+    combined.includes("e2_") ||
+    combined.includes("e3_") ||
+    combined.includes("e4_") ||
+    combined.includes("e5_") ||
+    combined.includes(".pt") ||
+    combined.includes(".ckpt") ||
+    combined.includes(".safetensors") ||
+    combined.includes("convrot") ||
+    combined.includes("10eros") ||
+    combined.includes("illegal2024") ||
+    combined.includes("entropy") ||
+    combined.includes("temp_") ||
+    combined.includes("test_") ||
+    combined.includes("eval_") ||
+    /_[0-9a-f]{6,}/i.test(combined) // e.g. _898ae6c6
+  ) {
+    return true;
+  }
+
+  // 3. Filter out raw nested file paths
+  if ((name.match(/\//g) || []).length >= 2) {
+    return true;
+  }
+
+  return false;
+}
+
+function formatCleanModelName(rawName: string, rawVendor?: string): string {
+  let name = (rawName || "").trim();
+
+  // Strip leading emojis and construction icons like 🚧
+  name = name.replace(/^[\p{Extended_Pictographic}\p{Emoji}\u2000-\u3300\s]+/u, "").trim();
+
+  // Remove org prefix if present
+  if (name.includes("/")) {
+    name = name.split("/").pop() || name;
+  }
+
+  name = name.replace(/\.(bin|safetensors|pt|ckpt)$/i, "");
+
+  // Format into clean title
+  name = name
+    .replace(/[-_]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/\b([a-z])/g, (_, char) => char.toUpperCase())
+    .replace(/\bHf\b/i, "")
+    .replace(/\bChat\b/i, "Chat")
+    .replace(/\bIt\b/i, "Instruct")
+    .replace(/\bV(\d+)/i, "v$1")
+    .trim();
+
+  return name || rawName;
+}
+
+export async function getEnrichedModelsList(): Promise<EnrichedModel[]> {
+  // Always start with verified, curated frontier models at the top
+  const list: EnrichedModel[] = [...FRONTIER_MODELS_DATA];
+  const seenSlugs = new Set<string>(list.map((m) => m.slug.toLowerCase()));
+  const seenNames = new Set<string>(list.map((m) => m.name.toLowerCase()));
+
+  try {
+    const rawModels = await getModels();
+    if (rawModels && Array.isArray(rawModels) && rawModels.length > 0) {
+      for (const rm of rawModels) {
+        if (!rm.name || isNoisyCheckpoint(rm.name, rm.slug || "")) {
+          continue; // Skip training checkpoints like llama-apt3-13B/spkl...
+        }
+
+        const cleanName = formatCleanModelName(rm.name, rm.vendor);
+        const rmSlug = (rm.slug || rm.id || cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "-")).toLowerCase();
+
+        // If it's a frontier model, update its live citation/paper stats
+        const existing = list.find(
+          (m) =>
+            m.slug.toLowerCase() === rmSlug ||
+            m.name.toLowerCase() === cleanName.toLowerCase()
+        );
+
+        if (existing) {
+          existing.paperCount = Math.max(existing.paperCount, rm.paperCount || 0);
+          existing.citationCount = Math.max(existing.citationCount, rm.citationCount || 0);
+          continue;
+        }
+
+        if (seenSlugs.has(rmSlug) || seenNames.has(cleanName.toLowerCase())) {
+          continue;
+        }
+
+        seenSlugs.add(rmSlug);
+        seenNames.add(cleanName.toLowerCase());
+
+        const isReasoning = Boolean(
+          rm.capabilities?.some((c) => c.toLowerCase().includes("reason"))
+        );
+        const isTools = Boolean(
+          rm.capabilities?.some((c) => c.toLowerCase().includes("tool") || c.toLowerCase().includes("agent"))
+        );
+
+        let contextNum = 128000;
+        if (rm.contextWindow) {
+          const match = rm.contextWindow.replace(/,/g, "").match(/\d+/);
+          if (match) contextNum = parseInt(match[0], 10);
+        }
+
+        list.push({
+          id: rm.id,
+          name: cleanName,
+          slug: rm.slug || rmSlug,
+          vendor: rm.vendor || "AI Lab",
+          description: rm.description || "Open foundation model indexed on FrontierAtlas.",
+          providersCount: 1,
+          contextWindow: contextNum,
+          maxOutputTokens: 8192,
+          modalities: rm.modality?.toLowerCase().includes("multimodal")
+            ? ["text", "image"]
+            : ["text"],
+          supportsReasoning: isReasoning,
+          supportsTools: isTools,
+          supportsStructured: true,
+          supportsTemperature: true,
+          weights: rm.opennessType?.toLowerCase().includes("open") ? "Open" : "Closed",
+          license: rm.license || "Commercial",
+          inputPricePerM: null,
+          outputPricePerM: null,
+          releaseDate: rm.releaseDate ? rm.releaseDate.split("T")[0] : "2024-01-01",
+          updatedDate: "2024-01-01",
+          parameterCount: rm.parameterCount || undefined,
+          architecture: rm.architecture || undefined,
+          paperCount: rm.paperCount || 0,
+          citationCount: rm.citationCount || 0,
+          githubStars: rm.githubStars || 0,
+          trendingScore: rm.trendingScore || 0,
+        });
+      }
+    }
+  } catch (err) {
+    console.warn("Failed to fetch models from API, using curated frontier models catalog:", err);
+  }
+
+  return list;
+}
+
 if (typeof window !== 'undefined') {
   const prefetchModels = async (): Promise<void> => {
     try {

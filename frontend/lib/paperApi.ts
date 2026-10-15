@@ -1,4 +1,44 @@
 import { fetchApi } from './api';
+import { FRONTIER_MODELS_DATA } from './modelsData';
+
+function getFoundationalPaperForModel(modelSlugOrId: string): Paper | null {
+  if (!modelSlugOrId) return null;
+  const clean = modelSlugOrId.toLowerCase().trim();
+  const found = FRONTIER_MODELS_DATA.find(
+    (m) =>
+      m.id.toLowerCase() === clean ||
+      m.slug.toLowerCase() === clean ||
+      m.slug.toLowerCase().endsWith(clean) ||
+      clean.endsWith(m.id.toLowerCase())
+  );
+
+  if (found?.paper) {
+    const cp = found.paper;
+    return {
+      id: cp.arxivId ? `arxiv-${cp.arxivId}` : cp.slug || `foundational-${found.id}`,
+      slug: cp.slug || (cp.arxivId ? `arxiv-${cp.arxivId}` : `paper-${found.id}`),
+      title: cp.title,
+      thumbnail: "",
+      authors: (cp.authors || [found.vendor]).map((name) => ({
+        name,
+        slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      })),
+      date: cp.year ? `${cp.year}-01-01` : found.releaseDate || "2024-01-01",
+      description: cp.abstract || found.description,
+      sota: "Foundational Model Paper",
+      tags: ["Foundation Model", "Language Model"],
+      additionalTags: ["Pre-training", "Research Paper"],
+      upvotes: String(cp.citations ? Math.min(cp.citations, 999) : 100),
+      repo: cp.arxivId ? `arXiv:${cp.arxivId}` : "",
+      citations: cp.citations || 0,
+      arxivId: cp.arxivId,
+      arxivUrl: cp.arxivUrl,
+      pdfUrl: cp.pdfUrl,
+      paperUrl: cp.arxivUrl,
+    };
+  }
+  return null;
+}
 
 export interface PaperAuthor {
   name: string;
@@ -1159,7 +1199,55 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
           `/api/v1/research-papers?${query.toString()}`
         );
         const mappedPapers = response.data.papers.map(mapBackendPaper);
-        const validPapers = mappedPapers.filter(p => Boolean(p.title && p.slug) && paperHasTags(p));
+        let validPapers = mappedPapers.filter(p => Boolean(p.title && p.slug) && (params.model ? true : paperHasTags(p)));
+        let finalTotal = response.data?.total || validPapers.length;
+
+        // If filtering by model and the backend model foreign key join returned 0 papers,
+        // execute an intelligent search for model research papers to guarantee relevant papers are displayed!
+        if (params.model && validPapers.length === 0) {
+          const rawM = params.model.toLowerCase();
+          const cleanModelSlug = params.model.split('/').pop() || params.model;
+          const keyword =
+            rawM.includes("deepseek") ? "deepseek" :
+            rawM.includes("claude") ? "claude" :
+            rawM.includes("llama") ? "llama" :
+            rawM.includes("gpt") || rawM.includes("o1") || rawM.includes("o3") ? "gpt-4" :
+            rawM.includes("gemini") ? "gemini" :
+            rawM.includes("qwen") ? "qwen" :
+            rawM.includes("mistral") ? "mistral" :
+            rawM.includes("gemma") ? "gemma" :
+            rawM.includes("phi") ? "phi" :
+            cleanModelSlug.split("-")[0] || cleanModelSlug;
+
+          try {
+            const searchRes = await fetchApi<PapersResponse>(
+              `/api/v1/research-papers?search=${encodeURIComponent(keyword)}&sort=${sort}&period=${period}&page=${page}&limit=${fetchLimit}`
+            );
+            if (searchRes?.data?.papers && searchRes.data.papers.length > 0) {
+              const fbMapped = searchRes.data.papers.map(mapBackendPaper);
+              validPapers = fbMapped.filter((p) => Boolean(p.title && p.slug));
+              finalTotal = searchRes.data.total || validPapers.length;
+            }
+          } catch (err) {
+            console.warn("Model fallback search failed:", err);
+          }
+
+          // Prepend the model's official foundational paper on page 1 if not already present
+          if (page === 1) {
+            const foundational = getFoundationalPaperForModel(params.model);
+            if (foundational) {
+              const alreadyExists = validPapers.some(
+                (p) =>
+                  (foundational.arxivId && p.arxivId === foundational.arxivId) ||
+                  p.title.toLowerCase().includes(foundational.title.toLowerCase().slice(0, 25))
+              );
+              if (!alreadyExists) {
+                validPapers = [foundational, ...validPapers];
+                finalTotal = Math.max(finalTotal + 1, validPapers.length);
+              }
+            }
+          }
+        }
 
         if (sort === "stars") {
           validPapers.sort((a, b) => Number(b.upvotes || 0) - Number(a.upvotes || 0) || (b.citations || 0) - (a.citations || 0));
@@ -1167,7 +1255,7 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
 
         const result: GetPapersResult = {
           papers: validPapers,
-          total: response.data?.total || validPapers.length,
+          total: finalTotal,
           page: page,
           hasMore: response.data?.hasMore ?? (validPapers.length >= fetchLimit),
         };
