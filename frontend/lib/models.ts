@@ -249,7 +249,7 @@ export function getCachedModelBySlug(slug: string): ModelDetail | null {
 }
 
 export async function getModels(params?: string | Record<string, unknown>): Promise<ModelItem[]> {
-  let queryString = '?limit=10000';
+  let queryString = '?limit=200';
   if (typeof params === 'string') {
     queryString = params.startsWith('?') ? params : `?${params}`;
   } else if (params && typeof params === 'object') {
@@ -264,13 +264,23 @@ export async function getModels(params?: string | Record<string, unknown>): Prom
   const cached = getCached<ModelItem[]>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetchApi<GetModelsResponse>(`/api/v1/models${queryString}`);
-  // console.log(response)
-  const items = Array.isArray(response?.data) ? response.data : [];
-  const result = items.map(mapModelItem);
+  try {
+    const fetchPromise = fetchApi<GetModelsResponse>(`/api/v1/models${queryString}`);
+    const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500));
+    const response = await Promise.race([fetchPromise, timeoutPromise]);
+    if (!response) {
+      return cached || [];
+    }
 
-  setCached(cacheKey, result);
-  return result;
+    const items = Array.isArray(response?.data) ? response.data : [];
+    const result = items.map(mapModelItem);
+
+    setCached(cacheKey, result);
+    return result;
+  } catch (err) {
+    console.warn('Failed to fetch models from API:', err);
+    return cached || [];
+  }
 }
 
 export async function getTrendingModels(limit = 20): Promise<ModelItem[]> {
@@ -289,7 +299,7 @@ export async function getModelFacets(): Promise<ModelFacets> {
 }
 
 export function getCachedModels(params?: string): ModelItem[] | null {
-  const query = params ? `?${params}` : '?limit=10000';
+  const query = params ? `?${params}` : '?limit=200';
   return getCached<ModelItem[]>(`models_${query}`);
 }
 

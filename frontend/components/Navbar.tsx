@@ -126,16 +126,6 @@ export default function Navbar({
             {/* Benchmarks */}
             <Link
               href="/benchmarks"
-              onMouseEnter={() => {
-                import("@/lib/benchmarks")
-                  .then((m) => m.getBenchmarks())
-                  .catch(() => {});
-              }}
-              onTouchStart={() => {
-                import("@/lib/benchmarks")
-                  .then((m) => m.getBenchmarks())
-                  .catch(() => {});
-              }}
               className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
                 isBenchmarksActive
                   ? "text-[#F55036] font-bold"
@@ -322,19 +312,9 @@ export default function Navbar({
             </a>
 
             {/* Benchmarks */}
-            <a
+            <Link
               href="/benchmarks"
               data-text="Benchmarks"
-              onMouseEnter={() => {
-                import("@/lib/benchmarks")
-                  .then((m) => m.getBenchmarks())
-                  .catch(() => {});
-              }}
-              onTouchStart={() => {
-                import("@/lib/benchmarks")
-                  .then((m) => m.getBenchmarks())
-                  .catch(() => {});
-              }}
               className={`text-[13px] transition-colors no-underline before:content-[attr(data-text)] before:block before:font-bold before:h-0 before:overflow-hidden before:invisible before:select-none text-center flex flex-col justify-center ${
                 isBenchmarksActive
                   ? "text-[#F55036] font-bold"
@@ -342,7 +322,7 @@ export default function Navbar({
               }`}
             >
               Benchmarks
-            </a>
+            </Link>
 
             {/* Models */}
             <Link

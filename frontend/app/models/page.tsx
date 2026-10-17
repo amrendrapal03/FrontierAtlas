@@ -13,6 +13,7 @@ import {
   getEnrichedModelsList,
   type EnrichedModel,
 } from "@/lib/models";
+import { FRONTIER_MODELS_DATA } from "@/lib/modelsData";
 import {
   Sparkles,
   Database,
@@ -22,15 +23,16 @@ import {
 } from "lucide-react";
 
 export default function ModelsPage() {
-  const [allModels, setAllModels] = useState<EnrichedModel[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Initialize with curated frontier models immediately for 0ms initial load
+  const [allModels, setAllModels] = useState<EnrichedModel[]>(FRONTIER_MODELS_DATA);
+  const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"catalog" | "labs">("catalog");
   const [viewMode, setViewMode] = useState<"table" | "grid">("grid"); // Default to 4-card grid
   const [selectedModelForCode, setSelectedModelForCode] = useState<EnrichedModel | null>(null);
 
-  // Pagination state (satisfies manager's feedback: "at least on next page this type of list should be visible, not at the end by scrolling on same page")
+  // Pagination state (default to 24 so all 19 frontier models fit comfortably without leaving 3 cards on page 2)
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(16); // 16 = 4x4 cards
+  const [pageSize, setPageSize] = useState<number>(24);
 
   // Simplified filter state matching models.dev simplicity
   const [filters, setFilters] = useState<SimpleFilterState>({
@@ -42,13 +44,12 @@ export default function ModelsPage() {
   const [sortField, setSortField] = useState<string>("trending");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
-  // Load models on mount
+  // Background sync models from API without blocking UI
   useEffect(() => {
     let isMounted = true;
     getEnrichedModelsList().then((data) => {
-      if (isMounted) {
+      if (isMounted && data && data.length > 0) {
         setAllModels(data);
-        setLoading(false);
       }
     });
     return () => {
