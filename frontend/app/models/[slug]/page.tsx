@@ -340,18 +340,6 @@ print(response.choices[0].message.content)`,
   }
 
   const activeModel = model!;
-  const fallbackTitle = ('latestPaperTitle' in activeModel && activeModel.latestPaperTitle)
-    ? activeModel.latestPaperTitle
-    : `${activeModel.name} Research Paper`;
-  const foundationalPaper = enrichedStatic?.paper || (activeModel.paperUrl ? {
-    title: fallbackTitle,
-    arxivId: activeModel.paperUrl.includes("arxiv.org") ? activeModel.paperUrl.split("/").pop()?.replace(".pdf", "") : undefined,
-    arxivUrl: activeModel.paperUrl,
-    pdfUrl: activeModel.paperUrl.endsWith(".pdf") ? activeModel.paperUrl : `${activeModel.paperUrl}.pdf`,
-    citations: activeModel.citationCount || 0,
-    authors: [activeModel.vendor],
-    abstract: activeModel.description || "",
-  } : null);
 
   return (
     <div className="min-h-screen bg-[#F8F7F2] pb-24 text-[#111111]">
@@ -514,102 +502,41 @@ print(response.choices[0].message.content)`,
 
           {/* TAB 1: RESEARCH & PAPERS */}
           {activeMainTab === "papers" && (
-            <div className="space-y-8">
-              {/* Foundational Research Paper Card (FrontierAtlas Special) */}
-              {foundationalPaper ? (
-                <section className="rounded-xl border-2 border-[#FED7AA] bg-[#FFFBF7] p-6 md:p-8 shadow-xs">
-                  <div className="flex flex-col md:flex-row items-start justify-between gap-4 mb-4">
-                    <div className="flex items-center gap-2.5">
-                      <span className="p-2 rounded-lg bg-[#EA580C] text-white">
-                        <BookOpen size={18} />
-                      </span>
-                      <div>
-                        <span className="text-[11px] font-mono uppercase tracking-wider text-[#EA580C] font-bold">
-                          Foundational Research Paper
-                        </span>
-                        <h2 className="text-[20px] font-bold text-[#111111] leading-snug">
-                          {foundationalPaper.title}
-                        </h2>
-                      </div>
+            <div className="space-y-6">
+              <section className="rounded-xl border border-[#E5E5E0] bg-white p-6 md:p-8 shadow-xs">
+                <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <BookOpen size={18} className="text-[#EA580C]" />
+                      <h2 className="text-[18px] font-bold text-[#111111]">
+                        Research & Evaluation Papers
+                      </h2>
                     </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      {foundationalPaper.arxivUrl && (
-                        <a
-                          href={foundationalPaper.arxivUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border border-[#E5E5E0] bg-white text-[12.5px] font-mono text-[#444444] hover:text-[#EA580C] hover:border-[#EA580C] transition-colors no-underline shadow-xs"
-                        >
-                          <span>arXiv:{foundationalPaper.arxivId}</span>
-                          <ExternalLink size={12} />
-                        </a>
-                      )}
-
-                      <Link
-                        href={`/papers?search=${encodeURIComponent(foundationalPaper.title)}`}
-                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-[#EA580C] text-white text-[12.5px] font-semibold hover:bg-[#C2410C] transition-colors no-underline shadow-xs"
-                      >
-                        <span>Read on FrontierAtlas</span>
-                        <Sparkles size={12} />
-                      </Link>
-                    </div>
+                    <p className="text-[13px] text-[#666666]">
+                      Academic evaluations, empirical benchmarks, and publications for {activeModel.name}.
+                    </p>
                   </div>
 
-                  {foundationalPaper.authors && (
-                    <p className="text-[13px] text-[#666666] mb-3">
-                      <strong>Authors:</strong> {foundationalPaper.authors.join(", ")}
-                    </p>
-                  )}
-
-                  {foundationalPaper.abstract && (
-                    <div className="p-4 rounded-lg bg-white border border-[#F3E8E2] text-[13px] leading-relaxed text-[#555555]">
-                      <strong className="block text-[11px] uppercase tracking-wider text-[#888888] font-mono mb-1">
-                        Abstract
-                      </strong>
-                      {foundationalPaper.abstract}
-                    </div>
-                  )}
-                </section>
-              ) : (
-                <section className="rounded-xl border border-[#FED7AA] bg-[#FFFBF7] p-5 shadow-xs">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <span className="p-2 rounded-lg bg-[#EA580C] text-white">
-                        <BookOpen size={18} />
-                      </span>
-                      <div>
-                        <h3 className="text-[16px] font-bold text-[#111111]">
-                          Research Papers for {activeModel.name}
-                        </h3>
-                        <p className="text-[13px] text-[#666666]">
-                          Search academic evaluations, empirical benchmarks, and publications citing {activeModel.name}.
-                        </p>
-                      </div>
-                    </div>
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    {(activeModel.paperUrl || enrichedStatic?.paper?.arxivUrl) && (
+                      <a
+                        href={activeModel.paperUrl || enrichedStatic?.paper?.arxivUrl || "#"}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#E5E5E0] bg-[#FAF9F5] text-[12.5px] font-mono text-[#444444] hover:text-[#EA580C] hover:border-[#EA580C] transition-colors no-underline shadow-2xs"
+                      >
+                        <span>Original Paper</span>
+                        <ExternalLink size={12} />
+                      </a>
+                    )}
                     <Link
                       href={`/papers?search=${encodeURIComponent(activeModel.name)}`}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#EA580C] text-white text-[12.5px] font-semibold hover:bg-[#C2410C] transition-colors no-underline shadow-xs shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#EA580C] text-white text-[12.5px] font-semibold hover:bg-[#C2410C] transition-colors no-underline shadow-2xs"
                     >
                       <Sparkles size={12} />
-                      <span>Search All {activeModel.name} Papers</span>
+                      <span>Search All Papers</span>
                     </Link>
                   </div>
-                </section>
-              )}
-
-              {/* Papers Feed Section */}
-              <section className="rounded-xl border border-[#E5E5E0] bg-white p-6 md:p-8 shadow-xs">
-                <div className="mb-6">
-                  <div className="flex items-center gap-2 mb-1">
-                    <BookOpen size={18} className="text-[#EA580C]" />
-                    <h2 className="text-[18px] font-bold text-[#111111]">
-                      Citing & Evaluation Papers
-                    </h2>
-                  </div>
-                  <p className="text-[13px] text-[#666666] ml-6.5">
-                    Scientific research papers evaluating, fine-tuning, or comparing {activeModel.name}.
-                  </p>
                 </div>
 
                 <TaskFilterBar

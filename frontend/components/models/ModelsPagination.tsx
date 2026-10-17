@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface ModelsPaginationProps {
   currentPage: number;
@@ -49,114 +49,83 @@ export default function ModelsPagination({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t border-[#EAE9E4] text-[13px] text-[#555555]">
-      {/* Range Display */}
-      <div className="flex items-center gap-2">
-        <span className="font-mono text-[#666666]">
-          Showing{" "}
-          <strong className="text-[#111111] font-semibold">
-            {startItem}–{endItem}
-          </strong>{" "}
-          of <strong className="text-[#111111] font-semibold">{totalItems}</strong> models
-        </span>
+    <div className="flex flex-col items-center justify-center gap-2.5 mt-8 pt-5 pb-2 border-t border-[#EAE9E4]">
+      {/* Centered Pagination Controls (aiorbit.club style) */}
+      <div className="flex items-center justify-center flex-wrap gap-2 sm:gap-3">
+        {/* Previous Page Button */}
+        <button
+          type="button"
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={currentPage <= 1}
+          title="Previous Page"
+          className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#E5E5E0] bg-white text-[#555555] hover:text-[#111111] hover:border-[#CCCCCC] disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-2xs"
+        >
+          <ChevronLeft size={15} />
+        </button>
+
+        {/* Numeric Page Buttons */}
+        <div className="flex items-center gap-1">
+          {getPageNumbers().map((p, idx) => {
+            if (p === "...") {
+              return (
+                <span
+                  key={`ellipsis-${idx}`}
+                  className="w-8 h-8 flex items-center justify-center text-[#888888] font-mono select-none text-[12px]"
+                >
+                  ...
+                </span>
+              );
+            }
+            const pageNum = p as number;
+            const isActive = pageNum === currentPage;
+            return (
+              <button
+                key={pageNum}
+                type="button"
+                onClick={() => onPageChange(pageNum)}
+                className={`w-8 h-8 rounded-lg font-mono text-[12.5px] transition-all cursor-pointer flex items-center justify-center ${
+                  isActive
+                    ? "bg-[#EA580C] text-white font-bold shadow-xs border border-[#EA580C]"
+                    : "bg-white border border-[#E5E5E0] text-[#444444] hover:bg-[#FAF9F5] hover:border-[#CCCCCC] hover:text-[#111111]"
+                }`}
+              >
+                {pageNum}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Next Page Button */}
+        <button
+          type="button"
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={currentPage >= totalPages}
+          title="Next Page"
+          className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#E5E5E0] bg-white text-[#555555] hover:text-[#111111] hover:border-[#CCCCCC] disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-2xs"
+        >
+          <ChevronRight size={15} />
+        </button>
 
         {/* Page Size Selector */}
-        <div className="flex items-center gap-1.5 ml-3 pl-3 border-l border-[#E5E5E0]">
-          <span className="text-[12px] text-[#888888]">Per page:</span>
+        <div className="ml-1">
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="px-2 py-1 bg-white border border-[#DDDCD5] rounded-md text-[12px] font-mono text-[#222222] focus:outline-hidden focus:border-[#EA580C] cursor-pointer"
+            className="h-8 px-2.5 bg-white border border-[#DDDCD5] rounded-lg text-[12px] font-mono text-[#222222] focus:outline-hidden focus:border-[#EA580C] cursor-pointer shadow-2xs"
           >
-            <option value={16}>16</option>
-            <option value={24}>24</option>
-            <option value={32}>32</option>
-            <option value={48}>48</option>
-            <option value={1000}>All</option>
+            <option value={16}>16 / page</option>
+            <option value={24}>24 / page</option>
+            <option value={32}>32 / page</option>
+            <option value={48}>48 / page</option>
+            <option value={1000}>All / page</option>
           </select>
         </div>
       </div>
 
-      {/* Page Navigation */}
-      {totalPages > 1 && (
-        <div className="flex items-center gap-1">
-          {/* First Page */}
-          <button
-            type="button"
-            onClick={() => onPageChange(1)}
-            disabled={currentPage === 1}
-            title="First Page"
-            className="p-1.5 rounded-md border border-[#E5E5E0] bg-white text-[#555555] hover:text-[#111111] hover:border-[#CCCCCC] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-          >
-            <ChevronsLeft size={14} />
-          </button>
-
-          {/* Previous Page */}
-          <button
-            type="button"
-            onClick={() => onPageChange(currentPage - 1)}
-            disabled={currentPage === 1}
-            title="Previous Page"
-            className="p-1.5 rounded-md border border-[#E5E5E0] bg-white text-[#555555] hover:text-[#111111] hover:border-[#CCCCCC] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-          >
-            <ChevronLeft size={14} />
-          </button>
-
-          {/* Numeric Page Buttons */}
-          <div className="flex items-center gap-1 mx-1">
-            {getPageNumbers().map((p, idx) => {
-              if (p === "...") {
-                return (
-                  <span
-                    key={`ellipsis-${idx}`}
-                    className="px-2 py-1 text-[#888888] font-mono select-none"
-                  >
-                    ...
-                  </span>
-                );
-              }
-              const pageNum = p as number;
-              const isActive = pageNum === currentPage;
-              return (
-                <button
-                  key={pageNum}
-                  type="button"
-                  onClick={() => onPageChange(pageNum)}
-                  className={`min-w-[32px] h-[32px] px-2 rounded-md font-mono text-[12px] transition-all cursor-pointer ${
-                    isActive
-                      ? "bg-[#EA580C] text-white font-bold shadow-xs border border-[#EA580C]"
-                      : "bg-white border border-[#E5E5E0] text-[#444444] hover:bg-[#FAF9F5] hover:border-[#CCCCCC] hover:text-[#111111]"
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Next Page */}
-          <button
-            type="button"
-            onClick={() => onPageChange(currentPage + 1)}
-            disabled={currentPage === totalPages}
-            title="Next Page"
-            className="p-1.5 rounded-md border border-[#E5E5E0] bg-white text-[#555555] hover:text-[#111111] hover:border-[#CCCCCC] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-          >
-            <ChevronRight size={14} />
-          </button>
-
-          {/* Last Page */}
-          <button
-            type="button"
-            onClick={() => onPageChange(totalPages)}
-            disabled={currentPage === totalPages}
-            title="Last Page"
-            className="p-1.5 rounded-md border border-[#E5E5E0] bg-white text-[#555555] hover:text-[#111111] hover:border-[#CCCCCC] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-          >
-            <ChevronsRight size={14} />
-          </button>
-        </div>
-      )}
+      {/* Showing Count */}
+      <div className="text-[12px] font-mono text-[#777777] text-center">
+        Showing <strong className="text-[#222222] font-semibold">{startItem}–{endItem}</strong> of <strong className="text-[#222222] font-semibold">{totalItems}</strong> models
+      </div>
     </div>
   );
 }

@@ -984,15 +984,12 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
             return result;
           } else {
             // For stars, hourly, trending: active weekly cohort with high velocity & stars (Jul 24-27, 2026)
-            // Query pages in parallel with limit=20
-            const p1 = fetchApi<PapersResponse>(`/api/v1/research-papers?sort=stars&period=month&page=${page * 2 - 1}&limit=20`);
-            const p2 = fetchApi<PapersResponse>(`/api/v1/research-papers?sort=stars&period=month&page=${page * 2}&limit=20`);
-            const [res1, res2] = await Promise.all([p1, p2]);
+            // Single query to avoid duplicate parallel requests
+            const res = await fetchApi<PapersResponse>(`/api/v1/research-papers?sort=stars&period=month&page=${page}&limit=${Math.max(fetchLimit, 25)}`);
 
-            const combined = [
-              ...(res1.data?.papers || []).map(mapBackendPaper),
-              ...(res2.data?.papers || []).map(mapBackendPaper),
-            ].filter(p => Boolean(p.title && p.slug) && paperHasTags(p));
+            const combined = (res?.data?.papers || [])
+              .map(mapBackendPaper)
+              .filter(p => Boolean(p.title && p.slug) && paperHasTags(p));
 
             // Weekly threshold: papers published on or after July 24, 2026 (1784851200000)
             const weekThreshold = 1784851200000;
@@ -1036,14 +1033,11 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
           if (sort === "stars") {
             // Under "Most GitHub Stars", preprints released today haven't accumulated stars yet.
             // Query the most recent active starred papers cohort (Skill Self-Play 72★, ID-V2V 37★, IR275K 21★, AptAvatar 13★, IDEAgent 13★...)
-            const p1 = fetchApi<PapersResponse>(`/api/v1/research-papers?sort=stars&period=month&page=${page * 2 - 1}&limit=20`);
-            const p2 = fetchApi<PapersResponse>(`/api/v1/research-papers?sort=stars&period=month&page=${page * 2}&limit=20`);
-            const [res1, res2] = await Promise.all([p1, p2]);
+            const res = await fetchApi<PapersResponse>(`/api/v1/research-papers?sort=stars&period=month&page=${page}&limit=${Math.max(fetchLimit, 25)}`);
 
-            const combined = [
-              ...(res1.data?.papers || []).map(mapBackendPaper),
-              ...(res2.data?.papers || []).map(mapBackendPaper),
-            ].filter(p => Boolean(p.title && p.slug) && paperHasTags(p));
+            const combined = (res?.data?.papers || [])
+              .map(mapBackendPaper)
+              .filter(p => Boolean(p.title && p.slug) && paperHasTags(p));
 
             const weekThreshold = 1784851200000;
             const weeklyCohort = combined.filter(p => (p.rawDate || 0) >= weekThreshold);
