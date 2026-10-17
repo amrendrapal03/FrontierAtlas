@@ -27,6 +27,17 @@ const paperUpdateSchema = z.object({
 
 const paperRoutes = new Hono();
 
+// Apply Cloudflare Edge Caching headers to all GET requests to prevent repetitive database hits
+paperRoutes.use("/*", async (c, next) => {
+  if (c.req.method === "GET") {
+    c.header(
+      "Cache-Control",
+      "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600"
+    );
+  }
+  await next();
+});
+
 paperRoutes.get("/search", paperController.searchPapers as any);
 paperRoutes.get("/organization-metrics", paperController.getOrganizationMetrics as any);
 paperRoutes.get("/organization-counts", paperController.getOrganizationMetrics as any);
