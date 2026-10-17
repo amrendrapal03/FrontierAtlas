@@ -54,11 +54,12 @@ export default function SearchBar({
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
-    abortControllerRef.current = new AbortController();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     setLoading(true);
     try {
-      const papers = await searchPapers(trimmedQuery);
+      const papers = await searchPapers(trimmedQuery, controller.signal);
 
       const results: SearchResult[] = papers.slice(0, 6).map((paper) => ({
         type: "papers",
@@ -89,7 +90,7 @@ export default function SearchBar({
       } else {
         setSuggestions([]);
       }
-    }, 300); // Slightly tightened debounce for snappier response
+    }, 300); // Wait for typing to pause so each keystroke doesn't hit the API
 
     return () => clearTimeout(timer);
   }, [query, fetchSuggestions]);
@@ -195,15 +196,17 @@ export default function SearchBar({
       ref={containerRef}
       className={`relative ${
         variant === "compact"
-          ? "w-full max-w-[360px]"
-          : "w-full max-w-[640px] mx-auto"
+          ? "w-full max-w-[288px] sm:max-w-[360px]"
+          : isHomepagePresentation
+          ? "w-full max-w-[288px] sm:max-w-[360px]"
+          : "w-[72%] sm:w-[90%] max-w-[640px] mx-auto"
       }`}
     >
       <motion.form
         layoutId={layoutIdPrefix ? `${layoutIdPrefix}-container` : undefined}
         transition={{ type: "spring", stiffness: 250, damping: 25 }}
         onSubmit={handleSubmit}
-        className={`relative flex items-center px-3 md:px-5 bg-white border border-[#E5E5E0] h-10 md:h-12
+        className={`relative flex items-center px-3 md:px-5 bg-white border border-[#E5E5E0] h-9 md:h-12
         shadow-[0_8px_30px_rgb(0,0,0,0.06)]
         hover:shadow-[0_12px_32px_rgb(0,0,0,0.10)]
         focus-within:border-[#FF5A1F]/40

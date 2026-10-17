@@ -17,12 +17,13 @@ const getFromLocalCache = (key: string) => {
 
 export const getBenchmarks = async (c: Context) => {
   const prisma = c.var.prisma;
-  const limit = Number(c.req.query('limit')) || 50;
+  const rawLimit = Number(c.req.query('limit')) || 50;
+  const limit = Math.min(Math.max(rawLimit, 1), 100);
   const skip = Number(c.req.query('skip')) || 0;
 
   const cacheKey = `benchmarks:list:${limit}:${skip}`;
 
-  c.header('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  c.header('Cache-Control', 'public, max-age=60, s-maxage=1800, stale-while-revalidate=3600');
 
   try {
     const localHit = getFromLocalCache(cacheKey);
@@ -61,7 +62,7 @@ export const getBenchmarks = async (c: Context) => {
 
     if (redis) {
       try {
-        await redis.set(cacheKey, JSON.stringify(response), { ex: 1800 }); // 30 minutes
+        await redis.set(cacheKey, JSON.stringify(response), { ex: 3600 }); // 1 hour
       } catch (err) {
         console.error('Redis SET failed:', err);
       }
@@ -84,7 +85,7 @@ export const getBenchmarkBySlug = async (c: Context) => {
 
   const cacheKey = `benchmark:${slug}`;
 
-  c.header('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  c.header('Cache-Control', 'public, max-age=60, s-maxage=1800, stale-while-revalidate=3600');
 
   try {
     const localHit = getFromLocalCache(cacheKey);
@@ -125,7 +126,7 @@ export const getBenchmarkBySlug = async (c: Context) => {
 
     if (redis) {
       try {
-        await redis.set(cacheKey, JSON.stringify(response), { ex: 900 }); // 15 minutes
+        await redis.set(cacheKey, JSON.stringify(response), { ex: 3600 }); // 1 hour
       } catch (err) {
         console.error('Redis SET failed:', err);
       }

@@ -95,7 +95,7 @@ export async function getBenchmarks(): Promise<BenchmarkItem[]> {
   benchmarksCache = null;
 
   try {
-    benchmarksCache = fetchApi<GetBenchmarksResponse>('/api/v1/benchmarks?limit=5000', { signal: AbortSignal.timeout(5000) })
+    benchmarksCache = fetchApi<GetBenchmarksResponse>('/api/v1/benchmarks?limit=100', { signal: AbortSignal.timeout(5000) })
       .then(response => {
         const items = Array.isArray(response?.data) ? response.data : [];
         if (items.length > 0) {
@@ -197,22 +197,9 @@ export function prefetchBenchmarkDetail(slug: string) {
 
 export function prefetchBenchmarkList(items: { slug: string }[]) {
   if (!Array.isArray(items) || items.length === 0) return;
-  const slugs = items.map((i) => i.slug).filter(Boolean);
-  if (slugs.length === 0) return;
-
-  const batchSize = 12;
-  let index = 0;
-
-  function nextBatch() {
-    if (index >= slugs.length) return;
-    const batch = slugs.slice(index, index + batchSize);
-    index += batchSize;
-    Promise.allSettled(batch.map((slug) => prefetchBenchmarkDetail(slug))).then(() => {
-      setTimeout(nextBatch, 15);
-    });
-  }
-
-  nextBatch();
+  // Only prefetch top 5 items on-demand to prevent database overload
+  const slugs = items.slice(0, 5).map((i) => i.slug).filter(Boolean);
+  slugs.forEach((slug) => prefetchBenchmarkDetail(slug));
 }
 
 export function useBenchmarkDetail(slug: string) {

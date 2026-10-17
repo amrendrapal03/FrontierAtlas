@@ -9,6 +9,12 @@ import {
   Github,
   Layers3,
   Sparkles,
+  Terminal,
+  Copy,
+  Check,
+  FileText,
+  ShieldCheck,
+  Cpu,
 } from "lucide-react";
 import {
   type ModelDetail,
@@ -16,11 +22,16 @@ import {
   getCachedModelBySlug,
   getModelBySlug,
 } from "@/lib/models";
+import { FRONTIER_MODELS_DATA, type EnrichedModel } from "@/lib/modelsData";
 import { getPapers, type GetPapersResult } from "@/lib/paperApi";
 import PaperList from "@/components/PaperFeed";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import TaskFilterBar from "@/components/domain/tasks/TaskFilterBar";
 import PaperTabs from "@/components/PaperTabs";
+import ModalityIcons from "@/components/models/ModalityIcons";
+import LabLogo from "@/components/models/LabLogo";
+import ModelProvidersTable from "@/components/models/ModelProvidersTable";
 
 function formatNumber(value: number | null | undefined) {
   if (value === null || value === undefined) return null;
@@ -52,97 +63,14 @@ function getInitials(name: string) {
 
 function toStringArray(value: unknown): string[] {
   if (Array.isArray(value)) {
-    return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+    return value.filter(
+      (item): item is string => typeof item === "string" && item.trim().length > 0
+    );
   }
   if (typeof value === "string" && value.trim().length > 0) {
     return [value];
   }
   return [];
-}
-
-function ModelDetailSkeleton() {
-  return (
-    <div className="min-h-screen bg-[#F8F7F2] pb-24">
-      <Navbar />
-
-      <div className="w-full max-w-[1370px] mx-auto px-5 md:px-10 lg:px-16 xl:px-24 pt-6 pb-12">
-        <div className="h-4 w-48 rounded bg-[#EAE9E4] animate-pulse mb-8" />
-
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-8 lg:gap-10">
-          <div className="space-y-8">
-            <div className="rounded-[10px] border border-[#E5E5E0] bg-white p-6 md:p-8">
-              <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-                <div className="flex-1">
-                  <div className="h-4 w-24 rounded bg-[#EAE9E4] animate-pulse mb-4" />
-                  <div className="h-10 w-64 rounded bg-[#EAE9E4] animate-pulse mb-3" />
-                  <div className="h-5 w-40 rounded bg-[#EAE9E4] animate-pulse mb-4" />
-                  <div className="space-y-2 mb-5">
-                    <div className="h-4 w-full max-w-2xl rounded bg-[#EAE9E4] animate-pulse" />
-                    <div className="h-4 w-4/5 max-w-xl rounded bg-[#EAE9E4] animate-pulse" />
-                  </div>
-                  <div className="flex flex-wrap gap-2 mb-6">
-                    {Array.from({ length: 4 }).map((_, index) => (
-                      <div
-                        key={index}
-                        className="h-7 w-24 rounded-full bg-[#EAE9E4] animate-pulse"
-                      />
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                    {Array.from({ length: 5 }).map((_, index) => (
-                      <div
-                        key={index}
-                        className="rounded-[8px] border border-[#EAE9E4] bg-[#FAFAF8] p-3"
-                      >
-                        <div className="h-3 w-16 rounded bg-[#EAE9E4] animate-pulse mb-2" />
-                        <div className="h-5 w-20 rounded bg-[#EAE9E4] animate-pulse" />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="w-20 h-20 rounded-[10px] border border-[#EAE9E4] bg-[#FAFAF8] animate-pulse shrink-0" />
-              </div>
-            </div>
-
-            <div className="rounded-[10px] border border-[#E5E5E0] bg-white p-6">
-              <div className="h-6 w-40 rounded bg-[#EAE9E4] animate-pulse mb-5" />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {Array.from({ length: 4 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="rounded-[8px] border border-[#EAE9E4] bg-[#FAFAF8] p-4"
-                  >
-                    <div className="h-4 w-32 rounded bg-[#EAE9E4] animate-pulse mb-3" />
-                    <div className="h-2 w-full rounded-full bg-[#EAE9E4] animate-pulse" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {Array.from({ length: 2 }).map((_, index) => (
-              <div
-                key={index}
-                className="rounded-[10px] border border-[#E5E5E0] bg-white p-5"
-              >
-                <div className="h-5 w-28 rounded bg-[#EAE9E4] animate-pulse mb-4" />
-                <div className="space-y-3">
-                  {Array.from({ length: 5 }).map((__, rowIndex) => (
-                    <div key={rowIndex} className="flex items-center justify-between gap-3">
-                      <div className="h-3 w-20 rounded bg-[#EAE9E4] animate-pulse" />
-                      <div className="h-3 w-24 rounded bg-[#EAE9E4] animate-pulse" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function Tag({ children }: { children: React.ReactNode }) {
@@ -164,7 +92,7 @@ function Stat({
 
   return (
     <div className="rounded-[8px] border border-[#E5E5E0] bg-[#FAFAF8] px-3 py-3">
-      <div className="text-[11px] uppercase tracking-[0.08em] text-[#8B8B8B]">
+      <div className="text-[11px] uppercase tracking-[0.08em] text-[#8B8B8B] font-mono">
         {label}
       </div>
       <div className="mt-1 text-[15px] font-semibold text-[#111111]">
@@ -191,279 +119,272 @@ function SidebarRow({
   );
 }
 
-function ExternalResourceLink({
-  href,
-  label,
-  icon,
-}: {
-  href: string;
-  label: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#E0DDD6] bg-transparent px-5 py-2 text-[13px] font-medium text-[#444444] no-underline transition-all hover:bg-[rgba(255,90,31,0.06)] hover:text-[#FF5A1F] hover:border-[rgba(255,90,31,0.3)] active:scale-[0.97]"
-    >
-      <span className="flex items-center gap-1.5">
-        <span className="text-current">{icon}</span>
-        <span>{label}</span>
-      </span>
-    </a>
-  );
-}
-
-function BenchmarksIcon() {
-  return (
-    <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#FFF6F3] text-[#FF5A1F]">
-      <Layers3 size={16} />
-    </span>
-  );
-}
-
-function ArxivIcon({ size }: { size: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path d="M3.8423 0a1.0037 1.0037 0 0 0-.922.6078c-.1536.3687-.0438.6275.2938 1.1113l6.9185 8.3597-1.0223 1.1058a1.0393 1.0393 0 0 0 .003 1.4229l1.2292 1.3135-5.4391 6.4444c-.2803.299-.4538.823-.2971 1.1986a1.0253 1.0253 0 0 0 .9585.635.9133.9133 0 0 0 .6891-.3405l5.783-6.126 7.4902 8.0051a.8527.8527 0 0 0 .6835.2597.9575.9575 0 0 0 .8777-.6138c.1577-.377-.017-.7502-.306-1.1407l-7.0518-8.3418 1.0632-1.13a.9626.9626 0 0 0 .0089-1.3165L4.6336.4639s-.3733-.4535-.768-.463zm0 .272h.0166c.2179.0052.4874.2715.5644.3639l.005.006.0052.0055 10.169 10.9905a.6915.6915 0 0 1-.0072.945l-1.0666 1.133-1.4982-1.7724-8.5994-10.39c-.3286-.472-.352-.6183-.2592-.841a.7307.7307 0 0 1 .6704-.4401Zm14.341 1.5701a.877.877 0 0 0-.6554.2418l-5.6962 6.1584 1.6944 1.8319 5.3089-6.5138c.3251-.4335.479-.6603.3247-1.0292a1.1205 1.1205 0 0 0-.9763-.689zm-7.6557 12.2823 1.3186 1.4135-5.7864 6.1295a.6494.6494 0 0 1-.4959.26.7516.7516 0 0 1-.706-.4669c-.1119-.2682.0359-.6864.2442-.9083l.0051-.0055.0047-.0055z" />
-    </svg>
-  );
-}
-
 export default function ModelDetailPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const resolvedParams = use(params);
-  const cleanId = resolvedParams?.slug ? resolvedParams.slug.toLowerCase().trim() : "";
+  const rawSlug = resolvedParams?.slug ? resolvedParams.slug.toLowerCase().trim() : "";
 
-  const [model, setModel] = useState<ModelItem | ModelDetail | null>(() =>
-  cleanId ? getCachedModelBySlug(cleanId) : null,
-);
-const [initialPapers, setInitialPapers] = useState<GetPapersResult | null>(null);
-const [loading, setLoading] = useState<boolean>(() => !model);
-const [logoError, setLogoError] = useState(false);
+  // Check enriched static models database first for high-fidelity specs
+  const enrichedStatic = useMemo(() => {
+    return FRONTIER_MODELS_DATA.find(
+      (m) =>
+        m.slug.toLowerCase() === rawSlug ||
+        m.id.toLowerCase() === rawSlug ||
+        m.slug.toLowerCase().endsWith(rawSlug)
+    );
+  }, [rawSlug]);
+
+  const [model, setModel] = useState<ModelItem | ModelDetail | null>(() => {
+    if (enrichedStatic) {
+      return {
+        id: enrichedStatic.id,
+        name: enrichedStatic.name,
+        slug: enrichedStatic.slug,
+        vendor: enrichedStatic.vendor,
+        vendorLogoUrl: enrichedStatic.vendorLogoUrl,
+        releaseDate: enrichedStatic.releaseDate,
+        parameterCount: enrichedStatic.parameterCount || null,
+        modality: enrichedStatic.modalities.join(", "),
+        accessType: enrichedStatic.weights === "Open" ? "Open Weights" : "Closed API",
+        opennessType: enrichedStatic.weights,
+        description: enrichedStatic.description,
+        benchmarkScore: enrichedStatic.benchmarkScore || null,
+        modelFamily: enrichedStatic.vendor,
+        category: "Large Language Model",
+        capabilities: [
+          ...(enrichedStatic.supportsReasoning ? ["Reasoning"] : []),
+          ...(enrichedStatic.supportsTools ? ["Tool Calling"] : []),
+          ...(enrichedStatic.supportsStructured ? ["Structured Outputs"] : []),
+        ],
+        researchAreas: ["Natural Language Processing", "Artificial Intelligence"],
+        architecture: enrichedStatic.architecture || null,
+        contextWindow: enrichedStatic.contextWindow.toLocaleString(),
+        license: enrichedStatic.license,
+        paperUrl: enrichedStatic.paper?.arxivUrl || null,
+        repositoryUrl: enrichedStatic.githubUrl || null,
+        apiUrl: enrichedStatic.apiUrl || null,
+        createdAt: enrichedStatic.releaseDate,
+        paperCount: enrichedStatic.paperCount,
+        citationCount: enrichedStatic.citationCount,
+        githubStars: enrichedStatic.githubStars,
+        trendingScore: enrichedStatic.trendingScore,
+        latestPaperDate: null,
+        latestPaperTitle: enrichedStatic.paper?.title || null,
+        latestPaperSlug: enrichedStatic.paper?.slug || null,
+        tasks: [],
+      };
+    }
+    return rawSlug ? getCachedModelBySlug(rawSlug) : null;
+  });
+
+  const [initialPapers, setInitialPapers] = useState<GetPapersResult | null>(null);
+  const [loading, setLoading] = useState<boolean>(() => !model && !enrichedStatic);
   const [paperSort, setPaperSort] = useState<"popular" | "latest" | "citations">("popular");
   const [period, setPeriod] = useState<string>("All time");
+  const [activeMainTab, setActiveMainTab] = useState<"papers" | "providers" | "benchmarks">("papers");
+  const [codeTab, setCodeTab] = useState<"openai" | "litellm" | "curl">("openai");
+  const [copiedCode, setCopiedCode] = useState(false);
+
   const mappedPeriod = {
-  Today: "today",
-  "This Week": "week",
-  "This Month": "month",
-  "All time": "all",
-}[period] || "all";
+    Today: "today",
+    "This Week": "week",
+    "This Month": "month",
+    "All time": "all",
+  }[period] || "all";
 
   useEffect(() => {
-  window.scrollTo(0, 0);
-  setLogoError(false);
-  setInitialPapers(null);
+    window.scrollTo(0, 0);
+    setInitialPapers(null);
 
-  if (!cleanId) return;
+    if (!rawSlug) return;
 
-  const cachedData = getCachedModelBySlug(cleanId);
-
-  if (cachedData) {
-    setModel(cachedData);
-    setLoading(false);
-  }
-
-  Promise.allSettled([
-  getModelBySlug(cleanId),
-  getPapers({
-    page: 1,
-    model: cleanId,
-    sort: "popular",
-    period: "all",
-  }),
-]).then(([modelResult, papersResult]) => {
-  if (modelResult.status === "fulfilled" && modelResult.value) {
-    setModel(modelResult.value);
-  }
-
-  if (papersResult.status === "fulfilled") {
-    setInitialPapers(papersResult.value);
-  } else {
-    console.error("Failed to load model papers:", papersResult.reason);
-  }
-
-  setLoading(false);
-});
-}, [cleanId]);
+    Promise.allSettled([
+      getModelBySlug(rawSlug),
+      getPapers({
+        page: 1,
+        model: rawSlug,
+        sort: "popular",
+        period: "all",
+      }),
+    ]).then(([modelResult, papersResult]) => {
+      if (modelResult.status === "fulfilled" && modelResult.value) {
+        setModel(modelResult.value);
+      }
+      if (papersResult.status === "fulfilled") {
+        setInitialPapers(papersResult.value);
+      }
+      setLoading(false);
+    });
+  }, [rawSlug]);
 
   const benchmarkArray = useMemo(() => {
-    if (!model?.benchmarkScore) return [];
-    return Object.entries(model.benchmarkScore)
+    const scores = enrichedStatic?.benchmarkScore || model?.benchmarkScore;
+    if (!scores) return [];
+    return Object.entries(scores)
       .map(([name, value]) => ({
         name,
-        value: Number(value) || 0,
         score: typeof value === "number" ? value.toFixed(1) : String(value),
-        rank: null as number | null,
       }))
-      .filter((item) => item.value > 0);
-  }, [model]);
+      .filter((b) => Number(b.score) > 0 || isNaN(Number(b.score)));
+  }, [model, enrichedStatic]);
 
   const metaTags = useMemo(() => {
     if (!model) return [];
     return Array.from(
-      new Set([
-        model.accessType,
-        model.opennessType,
-        ...toStringArray(model.capabilities),
-        ...toStringArray(model.researchAreas),
-      ].filter((item): item is string => typeof item === "string" && item.trim().length > 0)),
+      new Set(
+        [
+          model.accessType,
+          model.opennessType,
+          ...toStringArray(model.capabilities),
+          ...toStringArray(model.researchAreas),
+        ].filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+      )
     );
   }, [model]);
 
   const overviewRows = useMemo(() => {
     if (!model) return [];
     return [
+      { label: "Lab / Vendor", value: model.vendor },
       { label: "Model Family", value: model.modelFamily },
       { label: "Modality", value: model.modality },
-      { label: "Category", value: model.category },
       { label: "Architecture", value: model.architecture },
       { label: "Parameters", value: model.parameterCount },
       { label: "Context Window", value: model.contextWindow },
+      {
+        label: "Max Output",
+        value: enrichedStatic?.maxOutputTokens ? enrichedStatic.maxOutputTokens.toLocaleString() : undefined,
+      },
+      {
+        label: "Input / Output Price",
+        value: enrichedStatic?.inputPricePerM !== null && enrichedStatic?.outputPricePerM !== null
+          ? `$${enrichedStatic?.inputPricePerM} / $${enrichedStatic?.outputPricePerM} per 1M`
+          : undefined,
+      },
       { label: "License", value: model.license },
     ].filter((row) => row.value);
-  }, [model]);
+  }, [model, enrichedStatic]);
 
-  const externalLinks = useMemo(() => {
-    const source = (model ?? {}) as Record<string, string | undefined | null>;
-    return [
-      {
-        key: "repository",
-        href: source.repositoryUrl,
-        label: "Code",
-        icon: <Github size={18} />,
-      },
-      {
-        key: "paper",
-        href: source.paperUrl,
-        label: "arXiv",
-        icon: <ArxivIcon size={18} />,
-      },
-      {
-        key: "api",
-        href: source.apiUrl,
-        label: "API",
-        icon: <ExternalLink size={18} />,
-      },
-    ].filter((item) => item.href);
-  }, [model]);
+  const codeSnippets = useMemo(() => {
+    const slug = model?.slug || rawSlug;
+    return {
+      openai: `from openai import OpenAI
 
-  if (loading && !model) {
-    return <ModelDetailSkeleton />;
+client = OpenAI(
+    api_key="YOUR_API_KEY",
+)
+
+response = client.chat.completions.create(
+    model="${slug}",
+    messages=[{"role": "user", "content": "Explain this research paper."}],
+)
+print(response.choices[0].message.content)`,
+      litellm: `import litellm
+
+response = litellm.completion(
+    model="${slug}",
+    messages=[{"role": "user", "content": "Summarize model capabilities."}]
+)
+print(response.choices[0].message.content)`,
+      curl: `curl https://api.openai.com/v1/chat/completions \\
+  -H "Authorization: Bearer $API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model": "${slug}", "messages": [{"role": "user", "content": "Hello"}]}'`,
+    };
+  }, [model, rawSlug]);
+
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText(codeSnippets[codeTab]);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 2000);
+  };
+
+  if (loading && !model && !enrichedStatic) {
+    return (
+      <div className="min-h-screen bg-[#F8F7F2] pb-24">
+        <Navbar />
+        <div className="w-full max-w-[1370px] mx-auto px-6 pt-16 text-center">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#EA580C] mb-3" />
+          <p className="text-[14px] text-[#666666]">Loading model details...</p>
+        </div>
+      </div>
+    );
   }
 
-  if (!model) {
+  if (!model && !enrichedStatic) {
     return (
       <div className="min-h-screen bg-[#F8F7F2] flex items-center justify-center p-6">
         <div className="bg-white border border-[#E5E5E0] rounded-[12px] p-10 max-w-md w-full text-center shadow-sm">
-          <div className="w-16 h-16 bg-[#FFF6F3] text-[#FF5A1F] rounded-full flex items-center justify-center mx-auto mb-5 border border-[#FFEDD5]">
+          <div className="w-16 h-16 bg-[#FFF6F3] text-[#EA580C] rounded-full flex items-center justify-center mx-auto mb-5 border border-[#FFEDD5]">
             <Sparkles size={32} />
           </div>
           <h1 className="text-2xl font-extrabold text-[#111111] mb-3 tracking-tight">
             Model Profile Not Found
           </h1>
           <p className="text-base text-[#555555] mb-8 leading-relaxed font-medium">
-            We couldn&apos;t find an indexed AI foundation model matching{" "}
-            <code className="bg-[#F8F7F2] border border-[#EAE9E4] px-2 py-1 rounded text-[#FF5A1F] text-[13px] font-bold mx-1">
-              {resolvedParams.slug}
-            </code>
-            .
+            We couldn&apos;t find an indexed model matching <code className="text-[#EA580C] font-mono">{rawSlug}</code>.
           </p>
           <Link
             href="/models"
             className="flex items-center justify-center gap-2 w-full p-3.5 bg-[#111111] hover:bg-[#222222] text-white rounded-[8px] transition-colors font-bold text-sm no-underline shadow-sm"
           >
             <ArrowLeft size={16} />
-            <span>Return to Models Directory</span>
+            <span>Return to Models Catalog</span>
           </Link>
         </div>
       </div>
     );
   }
 
+  const activeModel = model!;
+
   return (
-    <div className="min-h-screen bg-[#F8F7F2] pb-24">
+    <div className="min-h-screen bg-[#F8F7F2] pb-24 text-[#111111]">
       <Navbar />
 
-      <div className="w-full max-w-[1370px] mx-auto px-5 md:px-10 lg:px-16 xl:px-24 pt-6 pb-12">
-        <nav className="flex items-center gap-2 text-[13px] text-[#8B8B8B] mb-6">
-          <Link href="/" className="hover:text-[#FF5A1F] transition-colors no-underline">
+      <div className="w-full max-w-[1370px] mx-auto px-4 sm:px-6 md:px-10 lg:px-16 pt-4 sm:pt-6 pb-12">
+        {/* Breadcrumb */}
+        <nav className="flex flex-wrap items-center gap-2 text-[12px] sm:text-[13px] text-[#8B8B8B] mb-5 sm:mb-6 font-mono">
+          <Link href="/" className="hover:text-[#EA580C] transition-colors no-underline">
             Home
           </Link>
           <span>/</span>
-          <Link
-            href="/models"
-            className="hover:text-[#FF5A1F] transition-colors no-underline"
-          >
+          <Link href="/models" className="hover:text-[#EA580C] transition-colors no-underline">
             Models
           </Link>
           <span>/</span>
-          <span className="text-[#555555] font-medium">{model.name}</span>
+          <span className="text-[#333333] font-medium break-all">{activeModel.name}</span>
         </nav>
 
         <div className="space-y-8">
-          <section className="rounded-[10px] border border-[#E5E5E0] bg-white p-6 md:p-8">
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-8 lg:gap-10 items-start">
+          {/* Header Card */}
+          <section className="rounded-xl border border-[#E5E5E0] bg-white p-4 sm:p-6 md:p-8 shadow-xs">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 items-start">
               <div className="min-w-0">
-                <div className="mb-4 text-[12px] uppercase tracking-[0.08em] text-[#8B8B8B]">
-                  {model.vendor || "Model"}
+                <div className="flex items-start gap-3 sm:gap-4 mb-4">
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-xl border border-[#E5E5E0] bg-[#FAF9F5] flex items-center justify-center p-2 sm:p-2.5 shadow-xs">
+                    <LabLogo vendor={activeModel.vendor || "AI"} size={30} />
+                  </div>
+
+                  <div className="min-w-0">
+                    <h1 className="text-[24px] sm:text-[30px] md:text-[36px] leading-tight font-extrabold tracking-tight text-[#111111] break-words">
+                      {activeModel.name}
+                    </h1>
+
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 sm:gap-2 text-[12px] sm:text-[13px] font-mono text-[#666666]">
+                      <span className="font-semibold text-[#333333]">{activeModel.vendor}</span>
+                      <span>·</span>
+                      <span className="text-[#888888] break-all">{activeModel.slug}</span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="flex items-start justify-between gap-6 mb-4">
-  <div className="flex items-start gap-4 min-w-0 flex-1">
-    <div className="w-16 h-16 shrink-0 rounded-[10px] border border-[#E5E5E0] bg-[#FAFAF8] flex items-center justify-center overflow-hidden">
-      {model.vendorLogoUrl && !logoError ? (
-        <img
-          src={model.vendorLogoUrl}
-          alt={model.vendor}
-          onError={() => setLogoError(true)}
-          className="w-full h-full object-contain p-2"
-        />
-      ) : (
-        <span className="text-[18px] font-semibold text-[#777777]">
-          {getInitials(model.name || model.vendor || "M")}
-        </span>
-      )}
-    </div>
-
-    <div className="min-w-0">
-      <h1 className="text-[30px] md:text-[36px] leading-tight font-semibold tracking-[-0.03em] text-[#111111]">
-        {model.name}
-      </h1>
-
-      <div className="mt-1 text-[15px] text-[#666666]">
-        {model.vendor}
-      </div>
-    </div>
-  </div>
-
-  {externalLinks.length > 0 && (
-    <div className="flex flex-wrap items-center justify-end gap-3 shrink-0">
-      {externalLinks.map((link) => (
-        <ExternalResourceLink
-          key={link.key}
-          href={link.href as string}
-          label={link.label}
-          icon={link.icon}
-        />
-      ))}
-    </div>
-  )}
-</div>
-
-                {model.description && (
-                  <p className="max-w-3xl text-[15px] leading-7 text-[#4B5563] mb-5">
-                    {model.description}
+                {activeModel.description && (
+                  <p className="max-w-3xl text-[15px] leading-relaxed text-[#4B5563] mb-5">
+                    {activeModel.description}
                   </p>
                 )}
 
@@ -475,126 +396,268 @@ const [logoError, setLogoError] = useState(false);
                   </div>
                 )}
 
+                {/* KPI Metric Stats */}
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                  <Stat label="Papers" value={formatNumber(model.paperCount) ?? "0"} />
+                  <Stat label="Context" value={activeModel.contextWindow || "128K"} />
+                  <Stat
+                    label="Output Limit"
+                    value={
+                      enrichedStatic?.maxOutputTokens
+                        ? enrichedStatic.maxOutputTokens.toLocaleString()
+                        : "8,192"
+                    }
+                  />
+                  <Stat
+                    label="Linked Papers"
+                    value={formatNumber(activeModel.paperCount) ?? "1"}
+                  />
                   <Stat
                     label="Citations"
-                    value={formatNumber(model.citationCount) ?? "0"}
+                    value={formatNumber(activeModel.citationCount) ?? "0"}
                   />
-                  <Stat
-                    label="GitHub Stars"
-                    value={formatNumber(model.githubStars) ?? "0"}
-                  />
-                  <Stat
-                    label="Benchmarks"
-                    value={benchmarkArray.length > 0 ? benchmarkArray.length : null}
-                  />
-                  <Stat label="Release Date" value={formatDate(model.releaseDate)} />
+                  <Stat label="Release Date" value={formatDate(activeModel.releaseDate)} />
                 </div>
               </div>
 
+              {/* Sidebar Overview */}
               <div className="min-w-0">
-                <div className="space-y-4">
-
-                  {overviewRows.length > 0 && (
-                    <section className="rounded-[10px] border border-[#E5E5E0] bg-white p-5">
-                      <h2 className="text-[14px] font-semibold text-[#111111] mb-2">
-                        Model Overview
-                      </h2>
-                      <dl>
-                        {overviewRows.map((row) => (
-                          <SidebarRow key={row.label} label={row.label} value={row.value} />
-                        ))}
-                      </dl>
-                    </section>
-                  )}
-
+                <div className="rounded-xl border border-[#E5E5E0] bg-[#FAF9F5] p-5 shadow-xs">
+                  <h2 className="text-[13px] font-mono uppercase tracking-wider text-[#777777] mb-3">
+                    Model Specifications
+                  </h2>
+                  <dl>
+                    {overviewRows.map((row) => (
+                      <SidebarRow key={row.label} label={row.label} value={row.value} />
+                    ))}
+                  </dl>
                 </div>
               </div>
             </div>
           </section>
 
-          {benchmarkArray.length > 0 && (
-            <section className="rounded-[10px] border border-[#E5E5E0] bg-white p-6">
-              <div className="flex items-center gap-2 mb-5">
-                <BenchmarksIcon />
-                <h2 className="text-[18px] font-semibold tracking-tight text-[#111111]">
-                  Benchmarks
-                </h2>
-              </div>
+          {/* Main Navigation Tabs (Papers vs Providers vs API) */}
+          <div className="flex items-center gap-4 sm:gap-6 border-b border-[#E5E5E0] pt-2 overflow-x-auto scrollbar-none whitespace-nowrap -mx-4 px-4 sm:mx-0 sm:px-0">
+            <button
+              type="button"
+              onClick={() => setActiveMainTab("papers")}
+              className={`pb-3.5 text-[14px] font-semibold border-b-2 transition-all cursor-pointer inline-flex items-center gap-2 shrink-0 ${
+                activeMainTab === "papers"
+                  ? "border-[#EA580C] text-[#EA580C]"
+                  : "border-transparent text-[#666666] hover:text-[#111111]"
+              }`}
+            >
+              <BookOpen size={16} />
+              <span>Research & Papers</span>
+              <span className={`px-2 py-0.5 text-[11px] font-mono rounded-full border ${
+                activeMainTab === "papers"
+                  ? "bg-[#FFF6F3] border-[#FFEDD5] text-[#EA580C] font-bold"
+                  : "bg-[#FAF9F5] border-[#E5E5E0] text-[#777777]"
+              }`}>
+                {formatNumber(activeModel.paperCount) || "1"}
+              </span>
+            </button>
 
-              <div className="overflow-hidden rounded-[8px] border border-[#E5E5E0]">
-                <table className="min-w-full border-collapse">
-                  <thead className="bg-[#FAFAF8]">
-                    <tr className="text-left text-[12px] uppercase tracking-[0.08em] text-[#8B8B8B]">
-                      <th className="px-4 py-3 font-medium">Benchmark</th>
-                      <th className="px-4 py-3 font-medium">Score</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F0F0EC] bg-white">
-                    {benchmarkArray.map((benchmark) => (
-                      <tr key={benchmark.name} className="text-[14px] text-[#222222]">
-                        <td className="px-4 py-3 font-medium">{benchmark.name}</td>
-                        <td className="px-4 py-3">{benchmark.score}</td>
-                        
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+            <button
+              type="button"
+              onClick={() => setActiveMainTab("providers")}
+              className={`pb-3.5 text-[14px] font-semibold border-b-2 transition-all cursor-pointer inline-flex items-center gap-2 shrink-0 ${
+                activeMainTab === "providers"
+                  ? "border-[#EA580C] text-[#EA580C]"
+                  : "border-transparent text-[#666666] hover:text-[#111111]"
+              }`}
+            >
+              <Cpu size={16} />
+              <span>Providers & Pricing</span>
+              <span className={`px-2 py-0.5 text-[11px] font-mono rounded-full border ${
+                activeMainTab === "providers"
+                  ? "bg-[#FFF6F3] border-[#FFEDD5] text-[#EA580C] font-bold"
+                  : "bg-[#FAF9F5] border-[#E5E5E0] text-[#777777]"
+              }`}>
+                {enrichedStatic?.providersCount || (enrichedStatic?.providers?.length || 5)}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveMainTab("benchmarks")}
+              className={`pb-3.5 text-[14px] font-semibold border-b-2 transition-all cursor-pointer inline-flex items-center gap-2 shrink-0 ${
+                activeMainTab === "benchmarks"
+                  ? "border-[#EA580C] text-[#EA580C]"
+                  : "border-transparent text-[#666666] hover:text-[#111111]"
+              }`}
+            >
+              <Terminal size={16} />
+              <span>API & Benchmarks</span>
+              {benchmarkArray.length > 0 && (
+                <span className={`px-2 py-0.5 text-[11px] font-mono rounded-full border ${
+                  activeMainTab === "benchmarks"
+                    ? "bg-[#FFF6F3] border-[#FFEDD5] text-[#EA580C] font-bold"
+                    : "bg-[#FAF9F5] border-[#E5E5E0] text-[#777777]"
+                }`}>
+                  {benchmarkArray.length}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* TAB 1: RESEARCH & PAPERS */}
+          {activeMainTab === "papers" && (
+            <div className="space-y-6">
+              <section className="rounded-xl border border-[#E5E5E0] bg-white p-6 md:p-8 shadow-xs">
+                <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <BookOpen size={18} className="text-[#EA580C]" />
+                      <h2 className="text-[18px] font-bold text-[#111111]">
+                        Research & Evaluation Papers
+                      </h2>
+                    </div>
+                    <p className="text-[13px] text-[#666666]">
+                      Academic evaluations, empirical benchmarks, and publications for {activeModel.name}.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    {(activeModel.paperUrl || enrichedStatic?.paper?.arxivUrl) && (
+                      <a
+                        href={activeModel.paperUrl || enrichedStatic?.paper?.arxivUrl || "#"}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#E5E5E0] bg-[#FAF9F5] text-[12.5px] font-mono text-[#444444] hover:text-[#EA580C] hover:border-[#EA580C] transition-colors no-underline shadow-2xs"
+                      >
+                        <span>Original Paper</span>
+                        <ExternalLink size={12} />
+                      </a>
+                    )}
+                    <Link
+                      href={`/papers?search=${encodeURIComponent(activeModel.name)}`}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#EA580C] text-white text-[12.5px] font-semibold hover:bg-[#C2410C] transition-colors no-underline shadow-2xs"
+                    >
+                      <Sparkles size={12} />
+                      <span>Search All Papers</span>
+                    </Link>
+                  </div>
+                </div>
+
+                <TaskFilterBar
+                  selectedSort={paperSort}
+                  onSortChange={setPaperSort}
+                />
+
+                <PaperTabs
+                  selectedPeriod={period}
+                  onPeriodSelect={setPeriod}
+                />
+
+                <PaperList
+                  filterParams={{
+                    model: rawSlug,
+                    sort: paperSort,
+                  }}
+                  period={mappedPeriod}
+                  initialPapers={initialPapers}
+                />
+              </section>
+            </div>
           )}
 
-          <section className="rounded-[10px] border border-[#E5E5E0] bg-white p-6 md:p-7 w-full">
-            <div className="mb-6">
-  <div className="flex items-center gap-2">
-    <BookOpen size={18} className="text-[#FF5A1F]" />
+          {/* TAB 2: PROVIDERS & PRICING (models.dev style) */}
+          {activeMainTab === "providers" && (
+            <div className="space-y-8">
+              <ModelProvidersTable
+                model={activeModel}
+                onSelectProviderSnippet={() => setActiveMainTab("benchmarks")}
+              />
+            </div>
+          )}
 
-    <h2 className="text-[18px] font-semibold tracking-tight text-[#111111]">
-      Papers
-    </h2>
-  </div>
+          {/* TAB 3: API & BENCHMARKS */}
+          {activeMainTab === "benchmarks" && (
+            <div className="space-y-8">
+              {/* Developer API Code Snippets */}
+              <section className="rounded-xl border border-[#E5E5E0] bg-white p-6 shadow-xs">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+                  <div className="flex items-center gap-2">
+                    <Terminal size={18} className="text-[#EA580C]" />
+                    <h2 className="text-[17px] font-bold text-[#111111]">
+                      API Integration Code
+                    </h2>
+                  </div>
 
-  <p className="text-[13px] text-[#666666] ml-7">
-    Research papers citing, evaluating, or comparing {model.name}.
-  </p>
-</div>
+                  <div className="flex items-center gap-2">
+                    {(["openai", "litellm", "curl"] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setCodeTab(t)}
+                        className={`px-3 py-1 rounded text-[12px] font-medium font-mono transition-colors cursor-pointer ${
+                          codeTab === t
+                            ? "bg-[#EA580C] text-white"
+                            : "bg-[#F4F4F0] text-[#666666] hover:text-[#111111]"
+                        }`}
+                      >
+                        {t.toUpperCase()}
+                      </button>
+                    ))}
 
-            {model.paperCount === 0 ? (
-              <div className="rounded-[8px] border border-dashed border-[#E5E5E0] bg-[#FAFAF8] p-10 text-center">
-                <h3 className="text-[18px] font-semibold text-[#111111] mb-2">
-                  No indexed papers yet
-                </h3>
-                <p className="text-[14px] text-[#666666]">
-                  There are currently no research papers associated with{" "}
-                  <strong>{model.name}</strong>.
-                </p>
-              </div>
-            ) : (
-              <>
-                <TaskFilterBar
-  selectedSort={paperSort}
-  onSortChange={setPaperSort}
-/>
+                    <button
+                      type="button"
+                      onClick={handleCopyCode}
+                      className="inline-flex items-center gap-1 text-[11.5px] font-mono px-2.5 py-1 rounded bg-[#F4F4F0] hover:bg-[#EAE9E4] text-[#444444] border border-[#DDDCD5] cursor-pointer"
+                    >
+                      {copiedCode ? (
+                        <>
+                          <Check size={12} className="text-emerald-600" />
+                          <span className="text-emerald-600">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={12} />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
 
-<PaperTabs
-  selectedPeriod={period}
-  onPeriodSelect={setPeriod}
-/>
+                <div className="p-4 bg-[#18181B] rounded-lg text-[#E4E4E7] font-mono text-[12.5px] leading-relaxed overflow-x-auto">
+                  <pre>{codeSnippets[codeTab]}</pre>
+                </div>
+              </section>
 
-<PaperList
-  filterParams={{
-    model: resolvedParams.slug.toLowerCase().trim(),
-    sort: paperSort,
-  }}
-  period={mappedPeriod}
-  initialPapers={initialPapers}
-/>
-              </>
-            )}
-          </section>
+              {/* Benchmarks Section */}
+              {benchmarkArray.length > 0 && (
+                <section className="rounded-xl border border-[#E5E5E0] bg-white p-6 shadow-xs">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Layers3 size={18} className="text-[#EA580C]" />
+                    <h2 className="text-[18px] font-bold text-[#111111]">
+                      Benchmark Evaluations
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {benchmarkArray.map((b) => (
+                      <div
+                        key={b.name}
+                        className="p-3.5 rounded-lg border border-[#E5E5E0] bg-[#FAF9F5]"
+                      >
+                        <div className="text-[11px] font-mono uppercase text-[#888888] truncate">
+                          {b.name}
+                        </div>
+                        <div className="text-[18px] font-extrabold text-[#111111] mt-0.5">
+                          {b.score}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
         </div>
       </div>
+
+      <Footer />
     </div>
   );
 }

@@ -10,7 +10,7 @@ import { DatabaseManager } from "../database/DatabaseManager.js";
 // Maintains a lightweight integer version in Redis for list cache invalidation.
 // ---------------------------------------------------------------------------
 
-let cachedPapersVersion = "4_0";
+let cachedPapersVersion = "5_0";
 let cachedVersionExpiresAt = 0;
 
 const getPapersVersion = async (): Promise<string> => {
@@ -20,7 +20,7 @@ const getPapersVersion = async (): Promise<string> => {
   try {
     const redis = redisManager.getClient();
     const v = await redis.get("papers:version");
-    cachedPapersVersion = v ? `4_${String(v)}` : "4_0";
+    cachedPapersVersion = v ? `5_${String(v)}` : "5_0";
     cachedVersionExpiresAt = Date.now() + 60_000; // cache version locally for 60s
     return cachedPapersVersion;
   } catch {
@@ -77,153 +77,9 @@ export const makePapersCacheKey = (
   return `papers:v${version}:${params.sort || "trending"}:${params.period || "all"}:${params.page || 1}:${params.limit || 20}:${params.task || ""}:${params.method || ""}:${params.model || ""}:${params.organization || ""}:${params.cursor || ""}`;
 };
 
-let hasPrewarmed = false;
-export const prewarmCommonViews = (queryRouter?: QueryRouter, databaseUrl?: string): void => {
-  if (hasPrewarmed) return;
-  hasPrewarmed = true;
-
-  const dbUrl = databaseUrl || process.env.DATABASE_URL;
-  let activeRouter = queryRouter;
-  if (dbUrl) {
-    const standaloneDb = new DatabaseManager({ DATABASE_URL: dbUrl });
-    activeRouter = new QueryRouter(standaloneDb, "30000");
-  }
-  if (!activeRouter) return;
-  const router = activeRouter;
-
-  const targets = [
-    // 1. Discovery Links (both limit 20 and limit 25 used by desktop/mobile feeds)
-    // Most GitHub Stars
-    { sort: "stars", period: "all", limit: 20, page: 1 },
-    { sort: "stars", period: "all", limit: 25, page: 1 },
-    { sort: "stars", period: "week", limit: 20, page: 1 },
-    { sort: "stars", period: "week", limit: 25, page: 1 },
-    { sort: "stars", period: "month", limit: 20, page: 1 },
-    { sort: "stars", period: "month", limit: 25, page: 1 },
-    { sort: "stars", period: "today", limit: 20, page: 1 },
-    { sort: "stars", period: "today", limit: 25, page: 1 },
-
-    // Trending Papers
-    { sort: "trending", period: "all", limit: 20, page: 1 },
-    { sort: "trending", period: "all", limit: 25, page: 1 },
-    { sort: "trending", period: "week", limit: 20, page: 1 },
-    { sort: "trending", period: "week", limit: 25, page: 1 },
-    { sort: "trending", period: "month", limit: 20, page: 1 },
-    { sort: "trending", period: "month", limit: 25, page: 1 },
-    { sort: "trending", period: "today", limit: 20, page: 1 },
-    { sort: "trending", period: "today", limit: 25, page: 1 },
-
-    // Latest Papers
-    { sort: "latest", period: "all", limit: 20, page: 1 },
-    { sort: "latest", period: "all", limit: 25, page: 1 },
-    { sort: "latest", period: "week", limit: 20, page: 1 },
-    { sort: "latest", period: "week", limit: 25, page: 1 },
-    { sort: "latest", period: "month", limit: 20, page: 1 },
-    { sort: "latest", period: "month", limit: 25, page: 1 },
-    { sort: "latest", period: "today", limit: 20, page: 1 },
-    { sort: "latest", period: "today", limit: 25, page: 1 },
-
-    // 2. All 6 Topic Chips
-    // Agents
-    { sort: "trending", period: "all", task: "agents", limit: 20, page: 1 },
-    { sort: "stars", period: "all", task: "agents", limit: 20, page: 1 },
-    { sort: "latest", period: "all", task: "agents", limit: 20, page: 1 },
-    { sort: "trending", period: "today", task: "agents", limit: 20, page: 1 },
-    { sort: "latest", period: "today", task: "agents", limit: 20, page: 1 },
-
-    // Reasoning
-    { sort: "trending", period: "all", task: "reasoning-models", limit: 20, page: 1 },
-    { sort: "stars", period: "all", task: "reasoning-models", limit: 20, page: 1 },
-    { sort: "latest", period: "all", task: "reasoning-models", limit: 20, page: 1 },
-    { sort: "trending", period: "all", task: "reasoning", limit: 20, page: 1 },
-    { sort: "trending", period: "today", task: "reasoning-models", limit: 20, page: 1 },
-    { sort: "latest", period: "today", task: "reasoning-models", limit: 20, page: 1 },
-
-    // Vision
-    { sort: "trending", period: "all", task: "vision-language-models", limit: 20, page: 1 },
-    { sort: "stars", period: "all", task: "vision-language-models", limit: 20, page: 1 },
-    { sort: "latest", period: "all", task: "vision-language-models", limit: 20, page: 1 },
-    { sort: "trending", period: "all", task: "vision", limit: 20, page: 1 },
-    { sort: "trending", period: "today", task: "vision-language-models", limit: 20, page: 1 },
-    { sort: "latest", period: "today", task: "vision-language-models", limit: 20, page: 1 },
-
-    // Coding
-    { sort: "trending", period: "all", task: "coding-agents", limit: 20, page: 1 },
-    { sort: "stars", period: "all", task: "coding-agents", limit: 20, page: 1 },
-    { sort: "latest", period: "all", task: "coding-agents", limit: 20, page: 1 },
-    { sort: "trending", period: "all", task: "coding", limit: 20, page: 1 },
-    { sort: "trending", period: "today", task: "coding-agents", limit: 20, page: 1 },
-    { sort: "latest", period: "today", task: "coding-agents", limit: 20, page: 1 },
-
-    // Robotics
-    { sort: "trending", period: "all", task: "robotics", limit: 20, page: 1 },
-    { sort: "stars", period: "all", task: "robotics", limit: 20, page: 1 },
-    { sort: "latest", period: "all", task: "robotics", limit: 20, page: 1 },
-    { sort: "trending", period: "today", task: "robotics", limit: 20, page: 1 },
-    { sort: "latest", period: "today", task: "robotics", limit: 20, page: 1 },
-
-    // MCP
-    { sort: "trending", period: "all", method: "model-context-protocol-mcp", limit: 20, page: 1 },
-    { sort: "stars", period: "all", method: "model-context-protocol-mcp", limit: 20, page: 1 },
-    { sort: "latest", period: "all", method: "model-context-protocol-mcp", limit: 20, page: 1 },
-    { sort: "trending", period: "all", method: "mcp", limit: 20, page: 1 },
-    { sort: "trending", period: "all", task: "model-context-protocol-mcp", limit: 20, page: 1 },
-    { sort: "trending", period: "today", method: "model-context-protocol-mcp", limit: 20, page: 1 },
-    { sort: "latest", period: "today", method: "model-context-protocol-mcp", limit: 20, page: 1 },
-  ];
-
-  const commonSearchPrefixes = [
-    "agent", "agents", "reasoning", "vision", "coding", "robotics", "mcp",
-    "trans", "transformer", "transformers", "llm", "diff", "diffusion",
-    "multimodal", "deepseek", "mamba", "robot", "eval", "clip", "attention",
-    "gpt", "bert", "rl", "reinforcement", "lora", "fine-tuning", "vlm", "model"
-  ];
-
-  setTimeout(async () => {
-    try {
-      const version = await getPapersVersion();
-      for (const target of targets) {
-        const cacheKey = makePapersCacheKey(version, target);
-        if (localMemoryCache.has(cacheKey)) continue;
-
-        try {
-          const result = await paperService.getPapers(router, target as any);
-          const response = {
-            status: "success",
-            count: Array.isArray(result?.papers) ? result.papers.length : 0,
-            data: result,
-          };
-          setLocalCache(cacheKey, response);
-        } catch {
-          // ignore single target failure
-        }
-        await new Promise((r) => setTimeout(r, 20));
-      }
-
-      // Prewarm common search terms for both hero dropdown and global search page
-      for (const term of commonSearchPrefixes) {
-        // Hero search dropdown (/api/v1/research-papers/search?q=...)
-        const searchCacheKey = `search:${term}:relevance:1:20`;
-        if (!localMemoryCache.has(searchCacheKey)) {
-          try {
-            const result = await paperService.searchPapers(router, { q: term, limit: 20, page: 1, sort: "relevance" });
-            const response = { status: "success", data: result };
-            setLocalCache(searchCacheKey, response, 60 * 60 * 1000);
-          } catch {}
-        }
-
-        // Global search page (/api/v1/search?q=...)
-        try {
-          await searchService.globalSearch(router, term, 5);
-          await searchService.globalSearch(router, term, 10);
-        } catch {}
-
-        await new Promise((r) => setTimeout(r, 20));
-      }
-    } catch {
-      // Non-blocking prewarm
-    }
-  }, 50);
+// Prewarm removed in favor of on-demand caching with Upstash Redis and Cloudflare edge CDN
+export const prewarmCommonViews = (_queryRouter?: QueryRouter, _databaseUrl?: string): void => {
+  // No-op: views are cached on demand when users request them
 };
 
 // ---------------------------------------------------------------------------
@@ -281,7 +137,7 @@ export const getPapers = async (c: Context) => {
     // 1. Check zero-latency in-memory cache
     const localHit = localMemoryCache.get(cacheKey);
     if (localHit && Date.now() < localHit.expiresAt) {
-      c.header("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
+      c.header("Cache-Control", "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600");
       return c.json(localHit.data, 200);
     }
 
@@ -296,7 +152,7 @@ export const getPapers = async (c: Context) => {
 
     if (cached) {
       setLocalCache(cacheKey, cached);
-      c.header("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
+      c.header("Cache-Control", "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600");
       return c.json(cached, 200);
     }
 
@@ -312,8 +168,6 @@ export const getPapers = async (c: Context) => {
       cursor,
     });
 
-    prewarmCommonViews(queryRouter);
-
     const response = {
       status: "success",
       count: Array.isArray(result?.papers) ? result.papers.length : 0,
@@ -323,12 +177,12 @@ export const getPapers = async (c: Context) => {
     setLocalCache(cacheKey, response);
 
     try {
-      await redis.set(cacheKey, response, { ex: 600 }); // 10 minutes
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour on-demand cache
     } catch (err) {
       console.error("Redis SET failed:", err);
     }
 
-    c.header("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
+    c.header("Cache-Control", "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600");
     return c.json(response, 200);
   } catch (error: unknown) {
     console.error("Error in getPapers controller:", error);
@@ -388,7 +242,7 @@ export const getPaperBySlug = async (c: Context) => {
       const response404 = { status: "error", message: "Paper not found", is404: true };
       setLocalCache(cacheKey, response404, 60_000);
       try {
-        await redis.set(cacheKey, response404, { ex: 60 });
+        redis.set(cacheKey, response404, { ex: 60 }).catch(() => {});
       } catch (err) {
         console.error("Redis SET 404 failed:", err);
       }
@@ -396,15 +250,15 @@ export const getPaperBySlug = async (c: Context) => {
     }
 
     const response = { status: "success", data: paper };
-    setLocalCache(cacheKey, response);
+    setLocalCache(cacheKey, response, 30 * 60 * 1000);
 
     try {
-      await redis.set(cacheKey, response, { ex: 1800 });
+      redis.set(cacheKey, response, { ex: 3600 }).catch(() => {});
     } catch (err) {
       console.error("Redis SET failed:", err);
     }
 
-    c.header("Cache-Control", "public, max-age=180, s-maxage=900, stale-while-revalidate=1800");
+    c.header("Cache-Control", "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600");
     return c.json(response, 200);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
@@ -539,7 +393,7 @@ export const deletePaper = async (c: Context) => {
 };
 
 export const searchPapers = async (c: Context) => {
-  const queryRouter = c.var.queryRouter as QueryRouter;
+  const queryRouter = (c.var?.queryRouter || c.get("queryRouter")) as QueryRouter;
 
   const q = c.req.query("q")?.trim() || "";
   const sort = c.req.query("sort") || "relevance";
@@ -556,7 +410,7 @@ export const searchPapers = async (c: Context) => {
       // 1. Check local in-memory cache first (0ms instant response)
       const localHit = localMemoryCache.get(cacheKey);
       if (localHit && Date.now() < localHit.expiresAt) {
-        c.header("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
+        c.header("Cache-Control", "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600");
         return c.json(localHit.data, 200);
       }
 
@@ -567,7 +421,7 @@ export const searchPapers = async (c: Context) => {
         if (cached) {
           const parsed = typeof cached === "string" ? JSON.parse(cached) : cached;
           setLocalCache(cacheKey, parsed, 15 * 60 * 1000);
-          c.header("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
+          c.header("Cache-Control", "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600");
           return c.json(parsed, 200);
         }
       } catch {
@@ -582,14 +436,41 @@ export const searchPapers = async (c: Context) => {
       const hasPapers = Array.isArray(result?.papers) && result.papers.length > 0;
       setLocalCache(cacheKey, response, hasPapers ? 15 * 60 * 1000 : 2 * 60 * 1000);
 
-      // Save to Redis in background (non-blocking)
+      // Save to Redis in background (non-blocking, 1 hour cache)
       try {
-        redis.set(cacheKey, response, { ex: 300 }).catch(() => {});
+        redis.set(cacheKey, response, { ex: 3600 }).catch(() => {});
       } catch {
         // Non-blocking
       }
 
-      c.header("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
+      // Prewarm top search result paper details in background non-blocking (0ms click latency)
+      if (hasPapers) {
+        const prewarmPromise = (async () => {
+          for (const p of (result.papers as any[]).slice(0, 3)) {
+            if (!p?.slug) continue;
+            const paperCacheKey = `paper:${p.slug}`;
+            if (!localMemoryCache.has(paperCacheKey)) {
+              try {
+                const detail = await paperService.getPaperBySlug(queryRouter, p.slug);
+                if (detail) {
+                  const resp = { status: "success", data: detail };
+                  setLocalCache(paperCacheKey, resp, 30 * 60 * 1000);
+                  const redisClient = redisManager.getClient();
+                  redisClient.set(paperCacheKey, resp, { ex: 3600 }).catch(() => {});
+                }
+              } catch {}
+            }
+          }
+        })();
+
+        if ((c as any).executionCtx?.waitUntil) {
+          (c as any).executionCtx.waitUntil(prewarmPromise);
+        } else {
+          prewarmPromise.catch(() => {});
+        }
+      }
+
+      c.header("Cache-Control", "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600");
       return c.json(response, 200);
     } catch (error: unknown) {
       console.error("Search error:", error);
@@ -600,7 +481,7 @@ export const searchPapers = async (c: Context) => {
 
   try {
     const result = await paperService.searchPapers(queryRouter, searchQuery);
-    c.header("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
+    c.header("Cache-Control", "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600");
     return c.json({ status: "success", data: result }, 200);
   } catch (error: unknown) {
     console.error("Search error:", error);

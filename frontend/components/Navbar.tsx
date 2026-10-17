@@ -71,8 +71,132 @@ export default function Navbar({
 
   return (
     <>
-      {/* ================= NAVBAR ================= */}
-      <nav className="font-sans sticky top-0 h-[56px] xl:h-[52px] w-full bg-[#F8F7F2]/80 backdrop-blur-md border-b border-[#E5E5E0] flex items-center justify-between px-4 md:px-8 xl:px-12 gap-3 xl:gap-4 shrink-0 z-50 transition-all duration-300">
+      {/* ================= HEADER / NAVBAR ================= */}
+      <header className="font-sans sticky top-0 w-full z-50 shrink-0 transition-all duration-300">
+        {/* ================= MOBILE TOP NAV (ABOVE LOGO) ================= */}
+        <div
+          className="lg:hidden w-full bg-[#F8F7F2]/95 backdrop-blur-md border-b border-[#E5E5E0] overflow-x-auto hide-scroll px-1.5 min-[360px]:px-2 min-[390px]:px-2.5 sm:px-4 pt-6 pb-2.5 shrink-0"
+          style={{ paddingTop: "max(1.5rem, env(safe-area-inset-top, 24px))" }}
+        >
+          <div className="flex items-center justify-center w-full max-w-full mx-auto gap-1.5 min-[360px]:gap-2 min-[410px]:gap-2.5 sm:gap-4">
+            {/* Tasks */}
+            <Link
+              href="/tasks"
+              onMouseEnter={() => {
+                import("@/lib/tasks")
+                  .then((m) => m.getTaskPaperCounts())
+                  .catch(() => {});
+              }}
+              onTouchStart={() => {
+                import("@/lib/tasks")
+                  .then((m) => m.getTaskPaperCounts())
+                  .catch(() => {});
+              }}
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
+                isTasksActive
+                  ? "text-[#F55036] font-bold"
+                  : "text-[#555555] font-medium hover:text-[#F55036]"
+              }`}
+            >
+              Tasks
+            </Link>
+
+            {/* Methods */}
+            <Link
+              href="/methods"
+              onMouseEnter={() => {
+                import("@/lib/methodCache")
+                  .then((m) => m.prefetchMethods())
+                  .catch(() => {});
+              }}
+              onTouchStart={() => {
+                import("@/lib/methodCache")
+                  .then((m) => m.prefetchMethods())
+                  .catch(() => {});
+              }}
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
+                isMethodsActive
+                  ? "text-[#F55036] font-bold"
+                  : "text-[#555555] font-medium hover:text-[#F55036]"
+              }`}
+            >
+              Methods
+            </Link>
+
+            {/* Benchmarks */}
+            <Link
+              href="/benchmarks"
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
+                isBenchmarksActive
+                  ? "text-[#F55036] font-bold"
+                  : "text-[#555555] font-medium hover:text-[#F55036]"
+              }`}
+            >
+              Benchmarks
+            </Link>
+
+            {/* Models */}
+            <Link
+              href="/models"
+              onMouseEnter={() => {
+                import("@/lib/models")
+                  .then((m) => m.getModels({ limit: 50 }))
+                  .catch(() => {});
+              }}
+              onTouchStart={() => {
+                import("@/lib/models")
+                  .then((m) => m.getModels({ limit: 50 }))
+                  .catch(() => {});
+              }}
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
+                isModelsActive
+                  ? "text-[#F55036] font-bold"
+                  : "text-[#555555] font-medium hover:text-[#F55036]"
+              }`}
+            >
+              Models
+            </Link>
+
+            {/* Organizations */}
+            <Link
+              href="/organizations"
+              onMouseEnter={prefetchOrganizationDirectory}
+              onTouchStart={prefetchOrganizationDirectory}
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
+                isOrganizationsActive
+                  ? "text-[#F55036] font-bold"
+                  : "text-[#555555] font-medium hover:text-[#F55036]"
+              }`}
+            >
+              Organizations
+            </Link>
+
+            {/* Brief */}
+            <a
+              href="https://brief.frontieratlas.co/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap text-[#555555] font-medium hover:text-[#F55036]"
+            >
+              Brief
+            </a>
+
+            {/* Submit */}
+            <Link
+              href="/submit"
+              className={`text-[11px] min-[360px]:text-[11.5px] min-[390px]:text-xs sm:text-[13px] tracking-tight transition-colors whitespace-nowrap ${
+                isSubmitActive
+                  ? "text-[#F55036] font-bold"
+                  : "text-[#555555] font-medium hover:text-[#F55036]"
+              }`}
+            >
+              Submit
+            </Link>
+          </div>
+        </div>
+
+        {/* ================= MAIN NAVBAR ROW ================= */}
+        <nav className="relative h-[56px] xl:h-[52px] w-full bg-[#F8F7F2]/80 backdrop-blur-md border-b border-[#E5E5E0] flex items-center justify-between px-4 md:px-8 xl:px-12 gap-3 xl:gap-4 shrink-0">
 
         {/* ================= LEFT SECTION ================= */}
         <div className="flex items-center gap-1 lg:gap-0 lg:flex-1 lg:max-w-[440px] xl:max-w-[470px] min-w-0 shrink-0">
@@ -102,10 +226,10 @@ export default function Navbar({
           {/* Logo */}
           <a
             href="/"
-            className="flex items-center justify-center lg:justify-start cursor-pointer absolute left-1/2 -translate-x-1/2 lg:relative lg:left-auto lg:-translate-x-0 w-[160px] sm:w-[200px] xl:w-[240px] h-12 xl:h-14"
+            className="flex items-center justify-center lg:justify-start cursor-pointer absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:relative lg:top-auto lg:translate-y-0 lg:left-auto lg:-translate-x-0 w-[160px] sm:w-[200px] xl:w-[240px] h-12 xl:h-14 shrink-0"
           >
             <img
-              src="https://frontieratlas.pages.dev/logo.png"
+              src="/logo.png"
               alt="Frontier Atlas"
               className="w-full h-full object-contain object-center lg:object-left"
             />
@@ -188,19 +312,9 @@ export default function Navbar({
             </a>
 
             {/* Benchmarks */}
-            <a
+            <Link
               href="/benchmarks"
               data-text="Benchmarks"
-              onMouseEnter={() => {
-                import("@/lib/benchmarks")
-                  .then((m) => m.getBenchmarks())
-                  .catch(() => {});
-              }}
-              onTouchStart={() => {
-                import("@/lib/benchmarks")
-                  .then((m) => m.getBenchmarks())
-                  .catch(() => {});
-              }}
               className={`text-[13px] transition-colors no-underline before:content-[attr(data-text)] before:block before:font-bold before:h-0 before:overflow-hidden before:invisible before:select-none text-center flex flex-col justify-center ${
                 isBenchmarksActive
                   ? "text-[#F55036] font-bold"
@@ -208,7 +322,7 @@ export default function Navbar({
               }`}
             >
               Benchmarks
-            </a>
+            </Link>
 
             {/* Models */}
             <Link
@@ -247,16 +361,28 @@ export default function Navbar({
             >
               Organizations
             </Link>
-            {/* Submit */}
-<Link
-  href="/submit"
-  data-text="Submit"
-  className="text-[13px] transition-colors no-underline before:content-[attr(data-text)] before:block before:font-bold before:h-0 before:overflow-hidden before:invisible before:select-none text-center flex flex-col justify-center text-[#555555] font-medium hover:text-[#F55036]"
->
-  Submit
-</Link>
 
-                        {/* Login */}
+            {/* Brief */}
+            <a
+              href="https://brief.frontieratlas.co/"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-text="Brief"
+              className="text-[13px] transition-colors no-underline before:content-[attr(data-text)] before:block before:font-bold before:h-0 before:overflow-hidden before:invisible before:select-none text-center flex flex-col justify-center text-[#555555] font-medium hover:text-[#F55036]"
+            >
+              Brief
+            </a>
+
+            {/* Submit */}
+            <Link
+              href="/submit"
+              data-text="Submit"
+              className="text-[13px] transition-colors no-underline before:content-[attr(data-text)] before:block before:font-bold before:h-0 before:overflow-hidden before:invisible before:select-none text-center flex flex-col justify-center text-[#555555] font-medium hover:text-[#F55036]"
+            >
+              Submit
+            </Link>
+
+            {/* Login */}
             <Link
               href="/login"
               aria-label="Sign In"
@@ -281,8 +407,34 @@ export default function Navbar({
               </svg>
             </Link>
           </div>
+
+          {/* Mobile Login Button */}
+          <Link
+            href="/login"
+            aria-label="Sign In"
+            className={`lg:hidden w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors shadow-sm hover:-translate-y-px active:scale-95 ${
+              isLoginActive
+                ? "bg-[#E0462D] shadow-[0_0_0_3px_rgba(245,80,54,0.20)]"
+                : "bg-[#F55036] hover:bg-[#E0462D] hover:shadow-[0_0_0_3px_rgba(245,80,54,0.20)]"
+            }`}
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+          </Link>
         </div>
       </nav>
+    </header>
 
       {/* ================= MOBILE MENU OVERLAY ================= */}
       <div
@@ -314,7 +466,7 @@ export default function Navbar({
             className="relative block w-[170px] h-10 cursor-pointer"
           >
             <img
-              src="https://frontieratlas.pages.dev/logo.png"
+              src="/logo.png"
               alt="Frontier Atlas"
               className="w-full h-full object-contain object-left"
             />

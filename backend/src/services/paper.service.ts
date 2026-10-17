@@ -39,6 +39,53 @@ const exposeThumbnailUrl = <T extends { thumbnailUrl?: string | null; arxivId?: 
   };
 };
 
+const taskIdCache = new Map<string, { ids: string[]; expiresAt: number }>();
+const methodIdCache = new Map<string, { ids: string[]; expiresAt: number }>();
+
+async function getMatchingTaskIds(queryRouter: QueryRouter, taskSlugOrName: string): Promise<string[]> {
+  const key = taskSlugOrName.toLowerCase().trim();
+  const cached = taskIdCache.get(key);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.ids;
+  }
+
+  try {
+    const rows = await queryRouter.routeQuery<any[]>(async (prisma: PrismaClient) => {
+      return prisma.$queryRawUnsafe<any[]>(
+        `SELECT id FROM tasks WHERE slug = $1 OR slug = $1 || '-models' OR slug = $1 || '-agents' OR name ILIKE $1 OR name ILIKE '%' || $1 || '%'`,
+        taskSlugOrName
+      );
+    });
+    const ids = Array.isArray(rows) ? rows.map(r => r.id).filter(Boolean) : [];
+    taskIdCache.set(key, { ids, expiresAt: Date.now() + 3600_000 });
+    return ids;
+  } catch {
+    return [];
+  }
+}
+
+async function getMatchingMethodIds(queryRouter: QueryRouter, methodSlugOrName: string): Promise<string[]> {
+  const key = methodSlugOrName.toLowerCase().trim();
+  const cached = methodIdCache.get(key);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.ids;
+  }
+
+  try {
+    const rows = await queryRouter.routeQuery<any[]>(async (prisma: PrismaClient) => {
+      return prisma.$queryRawUnsafe<any[]>(
+        `SELECT id FROM methods WHERE slug = $1 OR name ILIKE $1 OR name ILIKE '%' || $1 || '%'`,
+        methodSlugOrName
+      );
+    });
+    const ids = Array.isArray(rows) ? rows.map(r => r.id).filter(Boolean) : [];
+    methodIdCache.set(key, { ids, expiresAt: Date.now() + 3600_000 });
+    return ids;
+  } catch {
+    return [];
+  }
+}
+
 const paperSelect = {
   id: true,
   slug: true,
@@ -62,6 +109,7 @@ const paperSelect = {
   citationCount: true,
   language: true,
   authors: true,
+  task: true,
   tasks: {
     select: {
       task: {
@@ -245,6 +293,7 @@ export const getPapers = async (
   const skip = Number(query.skip) || (page - 1) * limit;
   const sort = query.sort || "trending";
   const period = query.period || "all";
+  const isStarsSort = sort === "stars" || sort === "github-stars" || sort === "most-stars";
 
   const where: Prisma.PaperWhereInput = {};
 
@@ -279,31 +328,48 @@ export const getPapers = async (
     ];
   }
 
+  // For stars sort, ensure papers have GitHub stars (> 0)
+  if (isStarsSort) {
+    where.githubStars = { gt: 0 };
+  }
+
   // Only apply mandatory task/method/sota filtering when on the general unfiltered feed.
   // When a user selects a specific task or method chip, applying redundant EXISTS checks damages query performance.
   if (!query.task && !query.method) {
-    const feedConditions: any[] = [
-      {
-        OR: [
-          { tasks: { some: {} } },
-          { methods: { some: {} } },
-        ],
-      },
-    ];
+    if (isStarsSort) {
+      // For Most GitHub Stars feed:
+      // Require papers to have tags, methods, SOTA claims, rankings, or a category task so frontend renders them with tags
+      where.OR = [
+        { tasks: { some: {} } },
+        { methods: { some: {} } },
+        { sotaClaims: { some: {} } },
+        { rankings: { some: {} } },
+        { task: { not: null } },
+      ];
+    } else {
+      const feedConditions: any[] = [
+        {
+          OR: [
+            { tasks: { some: {} } },
+            { methods: { some: {} } },
+          ],
+        },
+      ];
 
-    if (!query.model && !query.organization) {
-      feedConditions.push({
-        OR: [
-          { sotaClaims: { some: {} } },
-          { rankings: { some: {} } },
-        ],
-      });
+      if (!query.model && !query.organization) {
+        feedConditions.push({
+          OR: [
+            { sotaClaims: { some: {} } },
+            { rankings: { some: {} } },
+          ],
+        });
+      }
+
+      where.AND = [
+        ...(where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : []),
+        ...feedConditions,
+      ];
     }
-
-    where.AND = [
-      ...(where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : []),
-      ...feedConditions,
-    ];
   }
 
   let baseDate = new Date();
@@ -373,19 +439,29 @@ export const getPapers = async (
         WHERE pm.paper_id = p.id AND (m.slug IN ('model-context-protocol-mcp', 'mcp') OR m.name ILIKE '%MCP%' OR m.name ILIKE '%Model Context Protocol%')
       )`);
     } else {
-      conditions.push(`EXISTS (
-        SELECT 1 FROM paper_tasks pt 
-        JOIN tasks t ON pt.task_id = t.id 
-        WHERE pt.paper_id = p.id AND (
-          t.slug = $${pIdx} OR 
-          t.slug = $${pIdx} || '-models' OR 
-          t.slug = $${pIdx} || '-agents' OR 
-          t.name ILIKE $${pIdx} OR 
-          t.name ILIKE '%' || $${pIdx} || '%'
-        )
-      )`);
-      sqlParams.push(query.task);
-      pIdx++;
+      const taskIds = await getMatchingTaskIds(queryRouter, query.task);
+      if (taskIds.length > 0) {
+        conditions.push(`EXISTS (
+          SELECT 1 FROM paper_tasks pt 
+          WHERE pt.paper_id = p.id AND pt.task_id = ANY($${pIdx}::text[])
+        )`);
+        sqlParams.push(taskIds);
+        pIdx++;
+      } else {
+        conditions.push(`EXISTS (
+          SELECT 1 FROM paper_tasks pt 
+          JOIN tasks t ON pt.task_id = t.id 
+          WHERE pt.paper_id = p.id AND (
+            t.slug = $${pIdx} OR 
+            t.slug = $${pIdx} || '-models' OR 
+            t.slug = $${pIdx} || '-agents' OR 
+            t.name ILIKE $${pIdx} OR 
+            t.name ILIKE '%' || $${pIdx} || '%'
+          )
+        )`);
+        sqlParams.push(query.task);
+        pIdx++;
+      }
     }
   }
 
@@ -398,13 +474,23 @@ export const getPapers = async (
         WHERE pm.paper_id = p.id AND (m.slug IN ('model-context-protocol-mcp', 'mcp') OR m.name ILIKE '%MCP%' OR m.name ILIKE '%Model Context Protocol%')
       )`);
     } else {
-      conditions.push(`EXISTS (
-        SELECT 1 FROM paper_methods pm 
-        JOIN methods m ON pm.method_id = m.id 
-        WHERE pm.paper_id = p.id AND (m.slug = $${pIdx} OR m.name ILIKE $${pIdx} OR m.name ILIKE '%' || $${pIdx} || '%')
-      )`);
-      sqlParams.push(query.method);
-      pIdx++;
+      const methodIds = await getMatchingMethodIds(queryRouter, query.method);
+      if (methodIds.length > 0) {
+        conditions.push(`EXISTS (
+          SELECT 1 FROM paper_methods pm 
+          WHERE pm.paper_id = p.id AND pm.method_id = ANY($${pIdx}::text[])
+        )`);
+        sqlParams.push(methodIds);
+        pIdx++;
+      } else {
+        conditions.push(`EXISTS (
+          SELECT 1 FROM paper_methods pm 
+          JOIN methods m ON pm.method_id = m.id 
+          WHERE pm.paper_id = p.id AND (m.slug = $${pIdx} OR m.name ILIKE $${pIdx} OR m.name ILIKE '%' || $${pIdx} || '%')
+        )`);
+        sqlParams.push(query.method);
+        pIdx++;
+      }
     }
   }
 
@@ -431,15 +517,30 @@ export const getPapers = async (
     pIdx++;
   }
 
+  if (isStarsSort) {
+    conditions.push(`p.github_stars > 0`);
+  }
+
   if (!query.task && !query.method) {
-    conditions.push(`(
-      EXISTS (SELECT 1 FROM paper_tasks pt WHERE pt.paper_id = p.id) OR
-      EXISTS (SELECT 1 FROM paper_methods pm WHERE pm.paper_id = p.id)
-    )`);
-    if (!query.model && !query.organization) {
+    if (isStarsSort) {
+      // For Most GitHub Stars, allow any paper with tasks, methods, SOTA claims, rankings, or a defined task string
       conditions.push(`(
-        p.id IN (SELECT paper_id FROM sota_claims UNION ALL SELECT paper_id FROM rankings)
+        EXISTS (SELECT 1 FROM paper_tasks pt WHERE pt.paper_id = p.id) OR
+        EXISTS (SELECT 1 FROM paper_methods pm WHERE pm.paper_id = p.id) OR
+        EXISTS (SELECT 1 FROM sota_claims sc WHERE sc.paper_id = p.id) OR
+        EXISTS (SELECT 1 FROM rankings r WHERE r.paper_id = p.id) OR
+        (p.task IS NOT NULL AND TRIM(p.task) != '')
       )`);
+    } else {
+      conditions.push(`(
+        EXISTS (SELECT 1 FROM paper_tasks pt WHERE pt.paper_id = p.id) OR
+        EXISTS (SELECT 1 FROM paper_methods pm WHERE pm.paper_id = p.id)
+      )`);
+      if (!query.model && !query.organization) {
+        conditions.push(`(
+          p.id IN (SELECT paper_id FROM sota_claims UNION ALL SELECT paper_id FROM rankings)
+        )`);
+      }
     }
   }
 
@@ -503,7 +604,11 @@ export const getPapers = async (
         FROM paper_tasks pt
         JOIN tasks t ON pt.task_id = t.id
         WHERE pt.paper_id = p.id
-      ), '[]'::json) as tasks,
+      ), 
+      CASE WHEN p.task IS NOT NULL AND TRIM(p.task) != ''
+           THEN json_build_array(json_build_object('task', json_build_object('name', p.task, 'slug', lower(regexp_replace(trim(p.task), '[^a-zA-Z0-9]+', '-', 'g')))))
+           ELSE '[]'::json
+      END) as tasks,
       COALESCE((
         SELECT json_agg(json_build_object('method', json_build_object('name', m.name, 'slug', m.slug)))
         FROM paper_methods pm
@@ -610,7 +715,12 @@ export const getPapers = async (
         ? paper.models.map(({ model }: any) => model)
         : [],
       authors: parseAuthors(paper.authors),
-      tasks: Array.isArray(paper.tasks) ? paper.tasks.map(({ task }: any) => task) : [],
+      tasks:
+        Array.isArray(paper.tasks) && paper.tasks.length > 0
+          ? paper.tasks.map(({ task }: any) => task).filter(Boolean)
+          : paper.task
+          ? [{ name: paper.task, slug: String(paper.task).toLowerCase().replace(/[^a-z0-9]+/g, "-") }]
+          : [],
       methods: Array.isArray(paper.methods) ? paper.methods.map(({ method }: any) => method) : [],
     })),
     total: typeof totalCount === "number" && totalCount > 0 ? totalCount : (hasMore ? skip + limit + 1 : skip + pagePapers.length),
@@ -620,166 +730,154 @@ export const getPapers = async (
   };
 };
 
+async function fetchFullPaperRaw(prisma: PrismaClient, column: "slug" | "id", value: string) {
+  const whereSql = column === "slug" ? `p.slug = $1` : `p.id = $1`;
+  const rows = await prisma.$queryRawUnsafe<any[]>(
+    `SELECT 
+       p.id,
+       p.slug,
+       p.title,
+       p.short_title as "shortTitle",
+       p.abstract,
+       p.tl_dr as "tlDr",
+       p.publication_date as "publicationDate",
+       p.submission_date as "submissionDate",
+       p.arxiv_id as "arxivId",
+       p.doi,
+       p.paper_url as "paperUrl",
+       p.pdf_url as "pdfUrl",
+       p.thumbnail_url as "thumbnailUrl",
+       p.source_url as "sourceUrl",
+       p.project_url as "projectUrl",
+       p.citation_count as "citationCount",
+       p.reference_count as "referenceCount",
+       p.page_count as "pageCount",
+       p.paper_type as "paperType",
+       p.status,
+       p.language,
+       p.license,
+       p.created_at as "createdAt",
+       p.updated_at as "updatedAt",
+       p.github_forks as "githubForks",
+       p.github_stars as "githubStars",
+       p.github_hourly_increase,
+       p.github_url as "githubUrl",
+       p.hf_url as "hfUrl",
+       p.is_official_code as "isOfficialCode",
+       p.discovery_source as "discoverySource",
+       p.authors,
+       p.huggingface_url,
+       p.hf_model_url as "hf_model_url",
+       p.hf_upvotes as "hfUpvotes",
+       p.trending_score as "trendingScore",
+       COALESCE((
+         SELECT json_agg(json_build_object(
+           'role', pm.role,
+           'model', json_build_object(
+             'id', m.id, 'name', m.name, 'slug', m.slug,
+             'parameterCount', m.parameter_count, 'architecture', m.architecture,
+             'vendor', m.vendor, 'vendor_logo_url', m.vendor_logo_url,
+             'modelFamily', m.model_family, 'description', m.description,
+             'repositoryUrl', m.repository_url
+           )
+         ))
+         FROM paper_models pm
+         JOIN models m ON pm.model_id = m.id
+         WHERE pm.paper_id = p.id
+       ), '[]'::json) as models,
+       COALESCE((
+         SELECT json_agg(json_build_object('id', d.id, 'name', d.name, 'slug', d.slug))
+         FROM paper_datasets pd
+         JOIN datasets d ON pd.dataset_id = d.id
+         WHERE pd.paper_id = p.id
+       ), '[]'::json) as datasets,
+       COALESCE((
+         SELECT json_agg(json_build_object('id', t.id, 'name', t.name, 'slug', t.slug, 'color', t.color) ORDER BY t.name ASC)
+         FROM paper_tasks pt
+         JOIN tasks t ON pt.task_id = t.id
+         WHERE pt.paper_id = p.id
+       ), '[]'::json) as tasks,
+       COALESCE((
+         SELECT json_agg(json_build_object('id', m.id, 'name', m.name, 'slug', m.slug) ORDER BY m.name ASC)
+         FROM paper_methods pm
+         JOIN methods m ON pm.method_id = m.id
+         WHERE pm.paper_id = p.id
+       ), '[]'::json) as methods,
+       COALESCE((
+         SELECT json_agg(json_build_object('id', c.id, 'name', c.name, 'slug', c.slug))
+         FROM paper_conferences pc
+         JOIN conferences c ON pc.conference_id = c.id
+         WHERE pc.paper_id = p.id
+       ), '[]'::json) as conferences,
+       COALESCE((
+         SELECT json_agg(json_build_object(
+           'id', r.id, 'paper_id', r.paper_id, 'benchmark_id', r.benchmark_id,
+           'rank', r.rank, 'previous_rank', r.previous_rank,
+           'benchmark', json_build_object('id', b.id, 'name', b.name, 'slug', b.slug)
+         ))
+         FROM rankings r
+         JOIN benchmarks b ON r.benchmark_id = b.id
+         WHERE r.paper_id = p.id
+       ), '[]'::json) as rankings,
+       COALESCE((
+         SELECT json_agg(json_build_object(
+           'id', sc.id, 'paper_id', sc.paper_id, 'benchmark_id', sc.benchmark_id,
+           'benchmark', json_build_object('id', b.id, 'name', b.name, 'slug', b.slug)
+         ))
+         FROM sota_claims sc
+         JOIN benchmarks b ON sc.benchmark_id = b.id
+         WHERE sc.paper_id = p.id
+       ), '[]'::json) as "sotaClaims",
+       COALESCE((
+         SELECT json_agg(json_build_object('url', repo.url, 'owner', repo.owner, 'name', repo.name))
+         FROM paper_repositories pr
+         JOIN repositories repo ON pr.repository_id = repo.id
+         WHERE pr.paper_id = p.id
+       ), '[]'::json) as repositories
+     FROM papers p
+     WHERE ${whereSql}
+     LIMIT 1`,
+    value
+  );
+
+  const paperData = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+  if (!paperData) return null;
+
+  let resolvedThumb = paperData.thumbnailUrl === "FAILED_404" ? null : paperData.thumbnailUrl;
+  if (resolvedThumb && resolvedThumb.includes("cloudinary.com")) {
+    resolvedThumb = paperData.arxivId
+      ? `https://pub-c9b7a41de3434a4ab7c7f137edbec13b.r2.dev/papers/real_page1_gcp/${paperData.arxivId}.webp`
+      : null;
+  }
+
+  return {
+    ...paperData,
+    thumbnailUrl: resolvedThumb,
+    thumbnail_url: resolvedThumb,
+    authors: parseAuthors(paperData.authors),
+    models: Array.isArray(paperData.models) ? paperData.models : [],
+    datasets: Array.isArray(paperData.datasets) ? paperData.datasets : [],
+    tasks: Array.isArray(paperData.tasks) ? paperData.tasks : [],
+    methods: Array.isArray(paperData.methods) ? paperData.methods : [],
+    conferences: Array.isArray(paperData.conferences) ? paperData.conferences : [],
+    rankings: Array.isArray(paperData.rankings) ? paperData.rankings : [],
+    sotaClaims: Array.isArray(paperData.sotaClaims) ? paperData.sotaClaims : [],
+    repositories: Array.isArray(paperData.repositories) ? paperData.repositories : [],
+  };
+}
+
 export const getPaperBySlug = async (queryRouter: QueryRouter, slug: string) => {
   if (!slug) return null;
-
-  return queryRouter.routeQuery(
-    async (prisma: PrismaClient) => {
-      const paperData = await prisma.paper.findUnique({
-        where: { slug },
-        select: {
-          id: true,
-          slug: true,
-          title: true,
-          abstract: true,
-          tlDr: true,
-          publicationDate: true,
-          submissionDate: true,
-          arxivId: true,
-          doi: true,
-          paperUrl: true,
-          pdfUrl: true,
-          thumbnailUrl: true,
-          sourceUrl: true,
-          projectUrl: true,
-          citationCount: true,
-          referenceCount: true,
-          pageCount: true,
-          paperType: true,
-          status: true,
-          language: true,
-          license: true,
-          updatedAt: true,
-          githubForks: true,
-          githubStars: true,
-          github_hourly_increase: true,
-          githubUrl: true,
-          hfUrl: true,
-          isOfficialCode: true,
-          discoverySource: true,
-          authors: true,
-          models: {
-            include: {
-              model: {
-                select: {
-                  id: true,
-                  name: true,
-                  slug: true,
-                  parameterCount: true,
-                  architecture: true,
-                  vendor: true,
-                  vendor_logo_url: true,
-                  modelFamily: true,
-                  description: true,
-                  repositoryUrl: true,
-                },
-              },
-            },
-          },
-          datasets: {
-            select: {
-              dataset: { select: { id: true, name: true, slug: true } },
-            },
-          },
-          tasks: {
-            orderBy: { task: { name: "asc" } },
-            select: {
-              task: { select: { id: true, name: true, slug: true, color: true } },
-            },
-          },
-          methods: {
-            orderBy: { method: { name: "asc" } },
-            select: {
-              method: { select: { id: true, name: true, slug: true } },
-            },
-          },
-          conferences: {
-            select: {
-              conference: { select: { id: true, name: true, slug: true } },
-            },
-          },
-          rankings: {
-            select: {
-              id: true,
-              paper_id: true,
-              benchmark_id: true,
-              rank: true,
-              previous_rank: true,
-              benchmark: { select: { id: true, name: true, slug: true } },
-            },
-          },
-          sotaClaims: {
-            select: {
-              id: true,
-              paper_id: true,
-              benchmark_id: true,
-              benchmark: { select: { id: true, name: true, slug: true } },
-            },
-          },
-          repositories: {
-            select: {
-              repository: {
-                select: {
-                  url: true,
-                  owner: true,
-                  name: true,
-                },
-              },
-            },
-          },
-          huggingface_url: true,
-          hfUpvotes: true,
-        },
-      });
-
-      if (!paperData) return null;
-
-      let resolvedThumb = paperData.thumbnailUrl === "FAILED_404" ? null : paperData.thumbnailUrl;
-      if (resolvedThumb && resolvedThumb.includes("cloudinary.com")) {
-        resolvedThumb = paperData.arxivId
-          ? `https://pub-c9b7a41de3434a4ab7c7f137edbec13b.r2.dev/papers/real_page1_gcp/${paperData.arxivId}.webp`
-          : null;
-      }
-
-      return {
-        ...paperData,
-        thumbnailUrl: resolvedThumb,
-        thumbnail_url: resolvedThumb,
-        authors: parseAuthors(paperData.authors),
-        models: Array.isArray(paperData.models)
-          ? paperData.models.map((r: any) => ({ role: r.role, model: r.model }))
-          : [],
-        datasets: Array.isArray(paperData.datasets)
-          ? paperData.datasets.map((r: any) => r.dataset)
-          : [],
-        tasks: Array.isArray(paperData.tasks)
-          ? paperData.tasks.map((r: any) => r.task)
-          : [],
-        methods: Array.isArray(paperData.methods)
-          ? paperData.methods.map((r: any) => r.method)
-          : [],
-        conferences: Array.isArray(paperData.conferences)
-          ? paperData.conferences.map((r: any) => r.conference)
-          : [],
-        rankings: paperData.rankings || [],
-        sotaClaims: paperData.sotaClaims || [],
-        repositories: Array.isArray(paperData.repositories)
-          ? paperData.repositories.map((r: any) => r.repository)
-          : [],
-      };
-    },
-  );
+  return queryRouter.routeQuery(async (prisma: PrismaClient) => {
+    return fetchFullPaperRaw(prisma, "slug", slug);
+  });
 };
 
 export const getPaperById = async (queryRouter: QueryRouter, id: string) => {
   if (!id) return null;
-  const paper = await queryRouter.routeQuery(async (prisma: PrismaClient) => {
-    return prisma.paper.findUnique({
-      where: { id },
-      select: paperSelect,
-    });
+  return queryRouter.routeQuery(async (prisma: PrismaClient) => {
+    return fetchFullPaperRaw(prisma, "id", id);
   });
-  return paper ? exposeThumbnailUrl(paper) : null;
 };
 
 export const updatePaper = async (
@@ -829,23 +927,161 @@ export const searchPapers = async (
   const skip = (page - 1) * limit;
   const sort = query.sort || "relevance";
 
-  const orderClause =
-    sort === "latest"
-      ? `publication_date DESC NULLS LAST, github_stars DESC NULLS LAST`
-      : `github_stars DESC NULLS LAST, publication_date DESC NULLS LAST`;
+  // 1. Detect arXiv ID or arXiv URL
+  const arxivMatch = searchTerm.match(
+    /(?:arxiv\.org\/(?:abs|pdf)\/|arxiv:\s*|^)(\d{4}\.\d{4,5}(?:v\d+)?|[a-z\-]+(?:\.[a-z\-]+)?\/\d+)/i
+  );
+  const detectedArxivId = arxivMatch ? arxivMatch[1].replace(/\.pdf$/i, "") : "";
+
+  // 2. Normalize query variants
+  const alphaNumQuery = searchTerm.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const slugCandidate = searchTerm.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  const cleanQuery = searchTerm.replace(/[^\w\s-]/g, " ").replace(/\s+/g, " ").trim();
+  const words = cleanQuery.split(/[\s-]+/).filter((w) => w.length > 0);
+
+  const phrasePattern = `%${words.length > 0 ? words.join("%") : cleanQuery}%`;
+  const rawContains = `%${cleanQuery || searchTerm}%`;
+  const prefixPattern = `${cleanQuery}%`;
+
+  const sqlParams: any[] = [
+    detectedArxivId,
+    slugCandidate,
+    alphaNumQuery,
+    cleanQuery,
+    phrasePattern,
+    rawContains,
+    prefixPattern,
+  ];
+
+  let pIdx = 8;
+  const allWordsInTitleConditions: string[] = [];
+  const allWordsAnywhereConditions: string[] = [];
+
+  for (const word of words) {
+    allWordsInTitleConditions.push(`p.title ILIKE $${pIdx}`);
+    allWordsAnywhereConditions.push(`(
+      p.title ILIKE $${pIdx} 
+      OR p.authors ILIKE $${pIdx} 
+      OR p.abstract ILIKE $${pIdx}
+      OR EXISTS (
+        SELECT 1 FROM paper_tasks pt 
+        JOIN tasks t ON pt.task_id = t.id 
+        WHERE pt.paper_id = p.id AND (t.name ILIKE $${pIdx} OR t.slug ILIKE $${pIdx})
+      )
+      OR EXISTS (
+        SELECT 1 FROM paper_methods pm 
+        JOIN methods m ON pm.method_id = m.id 
+        WHERE pm.paper_id = p.id AND (m.name ILIKE $${pIdx} OR m.slug ILIKE $${pIdx})
+      )
+    )`);
+    sqlParams.push(`%${word}%`);
+    pIdx++;
+  }
+
+  const titleAllWordsSql = allWordsInTitleConditions.length > 0 ? allWordsInTitleConditions.join(" AND ") : "false";
+  const anywhereAllWordsSql = allWordsAnywhereConditions.length > 0 ? allWordsAnywhereConditions.join(" AND ") : "false";
+
+  const whereCondition = `(
+    ($1::text != '' AND p.arxiv_id = $1::text)
+    OR ($2::text != '' AND p.slug = $2::text)
+    OR ($3::text != '' AND REGEXP_REPLACE(LOWER(p.title), '[^a-z0-9]', '', 'g') = $3::text)
+    OR p.title ILIKE $5
+    OR p.title ILIKE $6
+    OR p.slug ILIKE $5
+    OR p.authors ILIKE $5
+    OR p.authors ILIKE $6
+    OR p.abstract ILIKE $5
+    OR (${titleAllWordsSql})
+    OR (${anywhereAllWordsSql})
+  )`;
+
+  let orderClause = `
+    ORDER BY 
+      CASE
+        -- Rank 1: Exact matches (ArXiv ID, slug, or normalized title ignoring punctuation/spacing)
+        WHEN $1::text != '' AND p.arxiv_id = $1::text THEN 1
+        WHEN $2::text != '' AND p.slug = $2::text THEN 1
+        WHEN $3::text != '' AND REGEXP_REPLACE(LOWER(p.title), '[^a-z0-9]', '', 'g') = $3::text THEN 1
+        -- Rank 2: Title exactly equals clean query
+        WHEN LOWER(p.title) = LOWER($4) THEN 2
+        -- Rank 3: Title starts with normalized query or prefix
+        WHEN $3::text != '' AND REGEXP_REPLACE(LOWER(p.title), '[^a-z0-9]', '', 'g') LIKE ($3::text || '%') THEN 3
+        WHEN LOWER(p.title) LIKE LOWER($7) THEN 4
+        -- Rank 4: Title contains the search phrase
+        WHEN p.title ILIKE $6 THEN 5
+        WHEN p.title ILIKE $5 THEN 6
+        -- Rank 5: Title contains all search words
+        WHEN ${titleAllWordsSql} THEN 7
+        -- Rank 6: Authors or abstract contains phrase or words
+        WHEN p.authors ILIKE $5 OR p.authors ILIKE $6 THEN 8
+        WHEN ${anywhereAllWordsSql} THEN 9
+        ELSE 10
+      END ASC,
+      p.github_stars DESC NULLS LAST,
+      p.citation_count DESC NULLS LAST,
+      p.publication_date DESC NULLS LAST
+  `;
+
+  if (sort === "latest") {
+    orderClause = `ORDER BY p.publication_date DESC NULLS LAST, p.github_stars DESC NULLS LAST`;
+  } else if (sort === "stars") {
+    orderClause = `ORDER BY p.github_stars DESC NULLS LAST, p.citation_count DESC NULLS LAST`;
+  }
+
+  const limitParamIdx = pIdx;
+  const skipParamIdx = pIdx + 1;
+  sqlParams.push(limit, skip);
 
   const papers = await queryRouter.routeQuery<any[]>(
     async (prisma: PrismaClient) => {
       return prisma.$queryRawUnsafe<any[]>(
-        `SELECT id, slug, title, github_stars as "githubStars", github_hourly_increase as "github_hourly_increase",
-                citation_count as "citationCount", thumbnail_url as "thumbnailUrl", authors, project_url as "projectUrl"
-         FROM papers
-         WHERE title ILIKE $1 OR authors ILIKE $1
-         ORDER BY ${orderClause}
-         LIMIT $2 OFFSET $3`,
-        `%${searchTerm}%`,
-        limit,
-        skip
+        `SELECT 
+           p.id, 
+           p.slug, 
+           p.title, 
+           p.abstract,
+           p.publication_date as "publicationDate",
+           p.github_stars as "githubStars", 
+           p.github_hourly_increase as "github_hourly_increase",
+           p.github_forks as "githubForks",
+           p.citation_count as "citationCount", 
+           p.thumbnail_url as "thumbnailUrl", 
+           p.authors, 
+           p.project_url as "projectUrl",
+           p.paper_url as "paperUrl",
+           p.pdf_url as "pdfUrl",
+           p.arxiv_id as "arxivId",
+           p.hf_url as "hfUrl",
+           p.huggingface_url,
+           COALESCE((
+             SELECT json_agg(json_build_object('task', json_build_object('name', t.name, 'slug', t.slug)))
+             FROM paper_tasks pt
+             JOIN tasks t ON pt.task_id = t.id
+             WHERE pt.paper_id = p.id
+           ), '[]'::json) as tasks,
+           COALESCE((
+             SELECT json_agg(json_build_object('method', json_build_object('name', m.name, 'slug', m.slug)))
+             FROM paper_methods pm
+             JOIN methods m ON pm.method_id = m.id
+             WHERE pm.paper_id = p.id
+           ), '[]'::json) as methods,
+           COALESCE((
+             SELECT json_agg(json_build_object('benchmark', json_build_object('name', b.name, 'slug', b.slug)))
+             FROM sota_claims sc
+             JOIN benchmarks b ON sc.benchmark_id = b.id
+             WHERE sc.paper_id = p.id
+           ), '[]'::json) as "sotaClaims",
+           COALESCE((
+             SELECT json_agg(json_build_object('rank', r.rank, 'benchmark', json_build_object('name', b.name, 'slug', b.slug)))
+             FROM rankings r
+             JOIN benchmarks b ON r.benchmark_id = b.id
+             WHERE r.paper_id = p.id
+           ), '[]'::json) as rankings
+         FROM papers p
+         WHERE ${whereCondition}
+         ${orderClause}
+         LIMIT $${limitParamIdx} OFFSET $${skipParamIdx}`,
+        ...sqlParams
       );
     },
   );
@@ -857,6 +1093,10 @@ export const searchPapers = async (
       ...exposeThumbnailUrl(paper),
       repositories: [],
       authors: parseAuthors(paper.authors),
+      tasks: Array.isArray(paper.tasks) ? paper.tasks : [],
+      methods: Array.isArray(paper.methods) ? paper.methods : [],
+      sotaClaims: Array.isArray(paper.sotaClaims) ? paper.sotaClaims : [],
+      rankings: Array.isArray(paper.rankings) ? paper.rankings : [],
     })),
     total: safePapers.length,
     page,
