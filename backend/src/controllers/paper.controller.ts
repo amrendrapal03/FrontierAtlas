@@ -1,9 +1,7 @@
 import { Context } from "hono";
 import * as paperService from "../services/paper.service.js";
-import * as searchService from "../services/search.service.js";
 import { redisManager } from "../lib/redis.js";
 import { QueryRouter } from "../routing/index.js";
-import { DatabaseManager } from "../database/DatabaseManager.js";
 
 // ---------------------------------------------------------------------------
 // Version-counter helpers
@@ -43,7 +41,7 @@ const bumpPapersVersion = async (): Promise<void> => {
 // ---------------------------------------------------------------------------
 
 const localMemoryCache = new Map<string, { data: unknown; expiresAt: number }>();
-const LOCAL_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const LOCAL_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const MAX_LOCAL_CACHE_SIZE = 5000;
 
 export const clearPaperLocalCache = (): void => {
@@ -75,11 +73,6 @@ export const makePapersCacheKey = (
   }
 ): string => {
   return `papers:v${version}:${params.sort || "trending"}:${params.period || "all"}:${params.page || 1}:${params.limit || 20}:${params.task || ""}:${params.method || ""}:${params.model || ""}:${params.organization || ""}:${params.cursor || ""}`;
-};
-
-// Prewarm removed in favor of on-demand caching with Upstash Redis and Cloudflare edge CDN
-export const prewarmCommonViews = (_queryRouter?: QueryRouter, _databaseUrl?: string): void => {
-  // No-op: views are cached on demand when users request them
 };
 
 // ---------------------------------------------------------------------------
@@ -127,7 +120,7 @@ export const getPapers = async (c: Context) => {
   const organization = c.req.query("organization");
   const period = c.req.query("period") || "all";
   const page = Number(c.req.query("page")) || 1;
-  const limit = Number(c.req.query("limit")) || 20;
+  const limit = Math.min(Math.max(Number(c.req.query("limit")) || 20, 1), 100);
   const cursor = c.req.query("cursor");
 
   try {
@@ -177,7 +170,7 @@ export const getPapers = async (c: Context) => {
     setLocalCache(cacheKey, response);
 
     try {
-      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour on-demand cache
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour (key is versioned)
     } catch (err) {
       console.error("Redis SET failed:", err);
     }
@@ -318,7 +311,7 @@ export const getPaperById = async (c: Context) => {
     setLocalCache(cacheKey, response);
 
     try {
-      await redis.set(cacheKey, response, { ex: 300 });
+      await redis.set(cacheKey, response, { ex: 3600 });
     } catch (err) {
       console.error("Redis SET failed:", err);
     }
@@ -335,7 +328,10 @@ export const getPaperById = async (c: Context) => {
 export const updatePaper = async (c: Context) => {
   const queryRouter = c.var.queryRouter as QueryRouter;
   const slug = c.req.param("slug") || "";
-  const body = await c.req.json();
+  // Use the schema-validated body (paperUpdateSchema) rather than the raw JSON,
+  // so only whitelisted fields are writable — a user cannot set githubStars,
+  // citationCount, slug, id, etc. via mass assignment.
+  const body = (c.req as any).valid("json");
 
   try {
     const updatedPaper = await paperService.updatePaper(
@@ -398,7 +394,7 @@ export const searchPapers = async (c: Context) => {
   const q = c.req.query("q")?.trim() || "";
   const sort = c.req.query("sort") || "relevance";
   const page = c.req.query("page") ? Number(c.req.query("page")) : 1;
-  const limit = c.req.query("limit") ? Number(c.req.query("limit")) : 20;
+  const limit = Math.min(Math.max(Number(c.req.query("limit")) || 20, 1), 50);
 
   const searchQuery = { q, sort, page, limit };
 
@@ -438,36 +434,9 @@ export const searchPapers = async (c: Context) => {
 
       // Save to Redis in background (non-blocking, 1 hour cache)
       try {
-        redis.set(cacheKey, response, { ex: 3600 }).catch(() => {});
+        redis.set(cacheKey, response, hasPapers ? { ex: 1800 } : { ex: 120 }).catch(() => {});
       } catch {
         // Non-blocking
-      }
-
-      // Prewarm top search result paper details in background non-blocking (0ms click latency)
-      if (hasPapers) {
-        const prewarmPromise = (async () => {
-          for (const p of (result.papers as any[]).slice(0, 3)) {
-            if (!p?.slug) continue;
-            const paperCacheKey = `paper:${p.slug}`;
-            if (!localMemoryCache.has(paperCacheKey)) {
-              try {
-                const detail = await paperService.getPaperBySlug(queryRouter, p.slug);
-                if (detail) {
-                  const resp = { status: "success", data: detail };
-                  setLocalCache(paperCacheKey, resp, 30 * 60 * 1000);
-                  const redisClient = redisManager.getClient();
-                  redisClient.set(paperCacheKey, resp, { ex: 3600 }).catch(() => {});
-                }
-              } catch {}
-            }
-          }
-        })();
-
-        if ((c as any).executionCtx?.waitUntil) {
-          (c as any).executionCtx.waitUntil(prewarmPromise);
-        } else {
-          prewarmPromise.catch(() => {});
-        }
       }
 
       c.header("Cache-Control", "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600");
@@ -648,7 +617,7 @@ export const getOrganizationMetrics = async (c: Context) => {
     localMemoryCache.set(cacheKey, { data: response, expiresAt: Date.now() + LOCAL_TTL_MS });
 
     try {
-      await redis.set(cacheKey, response, { ex: 600 });
+      await redis.set(cacheKey, response, { ex: 3600 });
     } catch (err) {
       console.error("Redis SET failed:", err);
     }

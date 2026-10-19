@@ -5,7 +5,7 @@ import { redisManager } from '../lib/redis.js';
 
 export const getDatasets = async (c: Context) => {
   const queryRouter = c.var.queryRouter as QueryRouter;
-  const limit = Number(c.req.query('limit')) || 50;
+  const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
   const skip = Number(c.req.query('skip')) || 0;
 
   const cacheKey = `datasets:list:${limit}:${skip}`;
@@ -28,7 +28,7 @@ export const getDatasets = async (c: Context) => {
     const response = { status: 'success', count: datasets.length, data: datasets };
 
     try {
-      await redis.set(cacheKey, response, { ex: 900 }); // 15 minutes — datasets added via paper imports
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour — datasets added via paper imports
     } catch (err) {
       console.error('Redis SET failed:', err);
     }
@@ -64,7 +64,7 @@ export const getDatasetBySlug = async (c: Context) => {
     const response = { status: 'success', data: dataset };
 
     try {
-      await redis.set(cacheKey, response, { ex: 600 }); // 10 minutes
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour
     } catch (err) {
       console.error('Redis SET failed:', err);
     }

@@ -101,7 +101,7 @@ export const getMethods = async (c: Context) => {
     setLocalCache(cacheKey, response);
 
     try {
-      await redis.set(cacheKey, response, { ex: 900 }); // 15 minutes
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour
     } catch (err) {
       console.error('Redis SET failed:', err);
     }
@@ -146,7 +146,7 @@ export const getGroupedMethods = async (c: Context) => {
     setLocalCache(cacheKey, response);
 
     try {
-      await redis.set(cacheKey, response, { ex: 1800 });
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour
     } catch (err) {
       console.error('Redis SET failed:', err);
     }
@@ -196,7 +196,7 @@ export const getMethodBySlug = async (c: Context) => {
     setLocalCache(cacheKey, response);
 
     try {
-      await redis.set(cacheKey, response, { ex: 600 });
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour
     } catch (err) {
       console.error('Redis SET failed:', err);
     }

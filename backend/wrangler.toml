@@ -19,5 +19,7 @@ NODE_VERSION = "22"
 enabled = true
 head_sampling_rate = 0.1
   
+# No cron triggers: the old */4 keep-alive pinged Neon every 4 minutes and kept
+# compute awake 24/7. Empty list explicitly removes the deployed trigger.
 [triggers]
-crons = ["*/4 * * * *"]
+crons = []

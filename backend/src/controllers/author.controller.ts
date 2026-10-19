@@ -5,7 +5,7 @@ import { redisManager } from '../lib/redis.js';
 
 export const getAuthors = async (c: Context) => {
   const queryRouter = c.var.queryRouter as QueryRouter;
-  const limit = Number(c.req.query('limit')) || 50;
+  const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
   const skip = Number(c.req.query('skip')) || 0;
 
   const cacheKey = `authors:list:${limit}:${skip}`;
@@ -28,7 +28,7 @@ export const getAuthors = async (c: Context) => {
     const response = { status: 'success', count: authors.length, data: authors };
 
     try {
-      await redis.set(cacheKey, response, { ex: 900 }); // 15 minutes — authors change only via paper imports
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour — authors change only via paper imports
     } catch (err) {
       console.error('Redis SET failed:', err);
     }
@@ -64,7 +64,7 @@ export const getAuthorBySlug = async (c: Context) => {
     const response = { status: 'success', data: author };
 
     try {
-      await redis.set(cacheKey, response, { ex: 600 }); // 10 minutes
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour
     } catch (err) {
       console.error('Redis SET failed:', err);
     }

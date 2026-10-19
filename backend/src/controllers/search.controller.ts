@@ -5,7 +5,7 @@ export const globalSearch = async (c: Context) => {
   const queryRouter = c.get("queryRouter");
 
   const q = c.req.query("q") || "";
-  const limit = Number(c.req.query("limit") || "5");
+  const limit = Math.min(Math.max(Number(c.req.query("limit")) || 5, 1), 20);
 
   const data = await searchService.globalSearch(queryRouter, q, limit);
 
