@@ -3,7 +3,7 @@ import * as benchmarkService from '../services/benchmark.service';
 import { redisManager } from '../lib/redis';
 
 const localBenchmarkCache = new Map<string, { data: any; expiresAt: number }>();
-const LOCAL_BENCHMARK_TTL = 15 * 60 * 1000; // 15 minutes
+const LOCAL_BENCHMARK_TTL = 30 * 60 * 1000; // 30 minutes
 
 const getFromLocalCache = (key: string) => {
   const item = localBenchmarkCache.get(key);

@@ -3,6 +3,10 @@
   "compatibility_date": "2026-06-23",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/index.ts",
+  // No cron triggers: an empty list removes any previously deployed keep-alive cron
+  "triggers": {
+    "crons": []
+  },
   "vars": {
     "NODE_VERSION": "22"
   },

@@ -9,7 +9,7 @@ interface CacheEntry<T> {
 }
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
-const MEMORY_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes TTL
+const MEMORY_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes TTL
 
 function getFromMemoryCache<T>(key: string): T | null {
   const item = memoryCache.get(key);
@@ -120,7 +120,7 @@ export const getModels = async (c: Context) => {
     setToMemoryCache(cacheKey, response);
 
     try {
-      await redis.set(cacheKey, response, { ex: 900 });
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour
     } catch (err) {
       console.error('Redis SET failed:', err);
     }
@@ -175,7 +175,7 @@ export const getModelFacets = async (c: Context) => {
     setToMemoryCache(cacheKey, response);
 
     try {
-      await redis.set(cacheKey, response, { ex: 900 });
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour
     } catch (err) {
       console.error('Redis SET failed:', err);
     }
@@ -253,7 +253,7 @@ export const getModelBySlug = async (c: Context) => {
     setToMemoryCache(cacheKey, response);
 
     try {
-      await redis.set(cacheKey, response, { ex: 600 });
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour
     } catch (err) {
       console.error('Redis SET failed:', err);
     }

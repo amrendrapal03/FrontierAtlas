@@ -30,7 +30,7 @@ export function clearAllTaskCache() {
 
 export const getTasks = async (c: Context) => {
   const queryRouter = c.var.queryRouter as QueryRouter;
-  const limit = Math.max(Number(c.req.query('limit')) || 50, 1);
+  const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
   const skip = Math.max(Number(c.req.query('skip')) || 0, 0);
 
   const cacheKey = `tasks:list:${limit}:${skip}`;
@@ -63,7 +63,7 @@ export const getTasks = async (c: Context) => {
     setLocalCache(cacheKey, response);
 
     try {
-      await redis.set(cacheKey, response, { ex: 1800 }); // 30 minutes — tasks are very stable taxonomy
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour — tasks are very stable taxonomy
     } catch (err) {
       console.error('Redis SET failed in getTasks:', err);
     }
@@ -105,7 +105,7 @@ export const getTaskPaperCounts = async (c: Context) => {
     setLocalCache(cacheKey, counts);
 
     try {
-      await redis.set(cacheKey, counts, { ex: 600 }); // 10 minutes — counts change when papers are added
+      await redis.set(cacheKey, counts, { ex: 3600 }); // 1 hour — counts change when papers are added
     } catch (err) {
       console.error('Redis SET failed in getTaskPaperCounts:', err);
     }
@@ -157,7 +157,7 @@ export const getTaskBySlug = async (c: Context) => {
     setLocalCache(cacheKey, response);
 
     try {
-      await redis.set(cacheKey, response, { ex: 600 }); // 10 minutes
+      await redis.set(cacheKey, response, { ex: 3600 }); // 1 hour
     } catch (err) {
       console.error('Redis SET failed in getTaskBySlug:', err);
     }

@@ -15,6 +15,7 @@ import discussionRoutes from "./routes/discussion.routes.js";
 import methodRoutes from "./routes/method.routes.js";
 import benchmarkRoutes from "./routes/benchmark.routes.js";
 import searchRoutes from "./routes/search.routes.js";
+import { edgeCache } from "./middleware/edgeCache.js";
 
 // Environment Bindings and Context Variables
 type Env = {
@@ -62,6 +63,17 @@ app.use(
   }),
 );
 
+// Health check is registered before the DB middleware so it never opens a Neon connection
+app.get("/health", (c) =>
+  c.json({
+    status: "ok",
+    message: "FrontierAtlas V1 API is running perfectly! 🚀",
+  }),
+);
+
+// Serve repeat public GETs from Cloudflare's edge cache before Redis/Neon are touched
+app.use("/api/v1/*", edgeCache());
+
 // Per-Request Middleware
 app.use("*", async (c, next) => {
   const rawDbUrl = c.env.DATABASE_URL || c.env.SHARD_1_DATABASE_URL;
@@ -104,12 +116,6 @@ app.use("*", async (c, next) => {
 });
 
 // Register Routes
-app.get("/health", (c) => {
-  return c.json({
-    status: "ok",
-    message: "FrontierAtlas V1 API is running perfectly! 🚀",
-  });
-});
 app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/research-papers", paperRoutes);
 app.route("/api/v1/authors", authorRoutes);
@@ -121,23 +127,8 @@ app.route("/api/v1/methods", methodRoutes);
 app.route("/api/v1/benchmarks", benchmarkRoutes);
 app.route("/api/v1/search", searchRoutes);
 
+// No scheduled handler: a keep-alive cron kept Neon compute awake 24/7 and
+// burned the free-tier compute hours. Let Neon scale to zero when idle.
 export default {
   fetch: app.fetch,
-  async scheduled(event: any, env: any, ctx: any) {
-    const rawUrl = env.DATABASE_URL || env.SHARD_1_DATABASE_URL;
-    const cleanUrl = rawUrl ? rawUrl.replace(/^"|"$/g, "").trim() : "";
-    if (!cleanUrl) return;
-
-    const dbManager = new DatabaseManager({ DATABASE_URL: cleanUrl });
-    const prisma = dbManager.getClient();
-    
-    try {
-      await prisma.$queryRaw`SELECT 1`;
-      console.log("Cron keep-alive successful");
-    } catch (err) {
-      console.error("Cron keep-alive failed", err);
-    } finally {
-      await dbManager.disconnectAll();
-    }
-  }
 };

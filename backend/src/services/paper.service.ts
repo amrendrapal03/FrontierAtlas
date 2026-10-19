@@ -580,7 +580,7 @@ export const getPapers = async (
       p.id,
       p.slug,
       p.title,
-      p.abstract,
+      LEFT(p.abstract, 400) AS abstract, -- list view: cards show 3 lines; detail endpoint returns the full text
       p.thumbnail_url as "thumbnailUrl",
       p.publication_date as "publicationDate",
       p.created_at as "createdAt",
@@ -922,7 +922,7 @@ export const searchPapers = async (
     return { papers: [], total: 0, page: 1, hasMore: false, query: "" };
   }
 
-  const limit = Math.max(Number(query.limit) || 20, 1);
+  const limit = Math.min(Math.max(Number(query.limit) || 20, 1), 50);
   const page = Math.max(Number(query.page) || 1, 1);
   const skip = (page - 1) * limit;
   const sort = query.sort || "relevance";
@@ -1039,7 +1039,7 @@ export const searchPapers = async (
            p.id, 
            p.slug, 
            p.title, 
-           p.abstract,
+           LEFT(p.abstract, 400) AS abstract,
            p.publication_date as "publicationDate",
            p.github_stars as "githubStars", 
            p.github_hourly_increase as "github_hourly_increase",
