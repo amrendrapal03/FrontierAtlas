@@ -26,7 +26,6 @@ import { FRONTIER_MODELS_DATA, type EnrichedModel } from "@/lib/modelsData";
 import { getPapers, type GetPapersResult } from "@/lib/paperApi";
 import PaperList from "@/components/PaperFeed";
 import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import TaskFilterBar from "@/components/domain/tasks/TaskFilterBar";
 import PaperTabs from "@/components/PaperTabs";
 import ModalityIcons from "@/components/models/ModalityIcons";
@@ -656,8 +655,6 @@ print(response.choices[0].message.content)`,
           )}
         </div>
       </div>
-
-      <Footer />
     </div>
   );
 }

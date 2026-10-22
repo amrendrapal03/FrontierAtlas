@@ -1195,7 +1195,7 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
           `/api/v1/research-papers?${query.toString()}`
         );
         const mappedPapers = response.data.papers.map(mapBackendPaper);
-        let validPapers = mappedPapers.filter(p => Boolean(p.title && p.slug) && (params.model ? true : paperHasTags(p)));
+        let validPapers = mappedPapers.filter(p => Boolean(p.title && p.slug) && (isTopicFilter ? true : paperHasTags(p)));
         let finalTotal = response.data?.total || validPapers.length;
 
         // If filtering by model and the backend model foreign key join returned 0 papers,

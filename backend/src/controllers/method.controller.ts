@@ -166,7 +166,7 @@ export const getMethodBySlug = async (c: Context) => {
   }
 
   const slug = rawSlug.trim();
-  const cacheKey = `method:${slug}`;
+  const cacheKey = `method:v2:${slug}`;
 
   try {
     const localHit = localMethodCache.get(cacheKey);

@@ -41,6 +41,8 @@ export const edgeCache = (): MiddlewareHandler => async (c, next) => {
     !cache ||
     c.req.method !== "GET" ||
     c.req.header("Authorization") ||
+    c.req.header("Cache-Control")?.includes("no-cache") ||
+    c.req.header("Pragma")?.includes("no-cache") ||
     BYPASS_PATTERNS.some((re) => re.test(url.pathname))
   ) {
     return next();
@@ -48,7 +50,8 @@ export const edgeCache = (): MiddlewareHandler => async (c, next) => {
 
   // Normalise the key so ?a=1&b=2 and ?b=2&a=1 share one entry.
   url.searchParams.sort();
-  const cacheKey = new Request(url.toString(), { method: "GET" });
+  // Include cache version prefix so schema/query updates invalidate old cached blobs
+  const cacheKey = new Request(`${url.origin}/_edge_v2${url.pathname}${url.search}`, { method: "GET" });
 
   const hit = await cache.match(cacheKey).catch(() => undefined);
   if (hit) {
