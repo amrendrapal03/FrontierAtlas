@@ -19,7 +19,7 @@ const PERIOD_MAP: Record<string, string> = {
 };
 
 export default function TaskDetailClient({ slug, initialPapers }: Props) {
-  const [sort, setSort] = useState<"popular" | "latest" | "citations">("popular");
+  const [sort, setSort] = useState<"popular" | "latest" | "citations">("latest");
   const [period, setPeriod] = useState<string>("All time");
 
   const safeSlug = (slug || "").trim();
@@ -39,7 +39,7 @@ export default function TaskDetailClient({ slug, initialPapers }: Props) {
           sort,
         }}
         period={mappedPeriod}
-        initialPapers={sort === "popular" && period === "All time" ? initialPapers ?? null : null}
+        initialPapers={sort === "latest" && period === "All time" ? initialPapers ?? null : null}
       />
     </>
   );

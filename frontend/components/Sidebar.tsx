@@ -175,7 +175,7 @@ function SidebarSection({
 export default function Sidebar({
   onItemClick,
   onItemSelect,
-  initialActive = "Trending Papers",
+  initialActive = "Latest Papers",
 }: SidebarProps) {
   const [activeItem, setActiveItem] = useState(initialActive);
 

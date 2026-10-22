@@ -300,7 +300,7 @@ export const getPapers = async (
   const limit = Math.min(Math.max(Number(query.limit) || 20, 1), 100);
   const page = Math.max(Number(query.page) || 1, 1);
   const skip = Number(query.skip) || (page - 1) * limit;
-  const sort = query.sort || "trending";
+  const sort = query.sort || "latest";
   const period = query.period || "all";
   const isStarsSort = sort === "stars" || sort === "github-stars" || sort === "most-stars";
 
@@ -345,8 +345,8 @@ export const getPapers = async (
   // Only apply mandatory task/method/sota filtering when on the general unfiltered feed.
   // When a user selects a specific task or method chip, applying redundant EXISTS checks damages query performance.
   if (!query.task && !query.method) {
-    if (isStarsSort) {
-      // For Most GitHub Stars feed:
+    if (isStarsSort || sort === "latest" || period === "today") {
+      // For Most GitHub Stars feed or Latest feed:
       // Require papers to have tags, methods, SOTA claims, rankings, or a category task so frontend renders them with tags
       where.OR = [
         { tasks: { some: {} } },
@@ -408,9 +408,9 @@ export const getPapers = async (
     const publicationCutoff = new Date(baseDate);
 
     if (period === "today") {
-      publicationCutoff.setDate(publicationCutoff.getDate() - 2);
-    } else if (period === "week") {
       publicationCutoff.setDate(publicationCutoff.getDate() - 7);
+    } else if (period === "week") {
+      publicationCutoff.setDate(publicationCutoff.getDate() - 14);
     } else if (period === "month") {
       publicationCutoff.setDate(publicationCutoff.getDate() - 30);
     }
@@ -425,15 +425,13 @@ export const getPapers = async (
   }
 
   const orderBy: Prisma.PaperOrderByWithRelationInput[] =
-    sort === "latest" || sort === "recent"
-      ? [{ publicationDate: "desc" }, { githubStars: "desc" }, { slug: "asc" }]
-      : sort === "citations"
+    sort === "citations"
       ? [{ citationCount: "desc" }, { githubStars: "desc" }, { publicationDate: "desc" }, { slug: "asc" }]
       : sort === "trending" || sort === "popular" || sort === "stars"
       ? [{ githubStars: "desc" }, { citationCount: "desc" }, { publicationDate: "desc" }, { slug: "asc" }]
       : sort === "alphabetical"
       ? [{ title: "asc" }, { slug: "asc" }]
-      : [{ githubStars: "desc" }, { citationCount: "desc" }, { publicationDate: "desc" }, { slug: "asc" }];
+      : [{ publicationDate: "desc" }, { githubStars: "desc" }, { slug: "asc" }];
 
   const conditions: string[] = [];
   const sqlParams: any[] = [];
@@ -538,8 +536,8 @@ export const getPapers = async (
   }
 
   if (!query.task && !query.method) {
-    if (isStarsSort) {
-      // For Most GitHub Stars, allow any paper with tasks, methods, SOTA claims, rankings, or a defined task string
+    if (isStarsSort || sort === "latest" || period === "today") {
+      // Allow any paper with tasks, methods, SOTA claims, rankings, or a defined task string
       conditions.push(`(
         EXISTS (SELECT 1 FROM paper_tasks pt WHERE pt.paper_id = p.id) OR
         EXISTS (SELECT 1 FROM paper_methods pm WHERE pm.paper_id = p.id) OR
@@ -562,7 +560,7 @@ export const getPapers = async (
 
   let periodCutoff: Date | null = null;
   if (period !== "all") {
-    const days = period === "today" ? 2 : period === "week" ? 7 : 30;
+    const days = period === "today" ? 7 : period === "week" ? 14 : 30;
     const cutoff = new Date(baseDate);
     cutoff.setDate(cutoff.getDate() - days);
     periodCutoff = cutoff;
@@ -575,9 +573,9 @@ export const getPapers = async (
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-  let orderSql = `ORDER BY p.github_stars DESC NULLS LAST, p.citation_count DESC NULLS LAST, p.publication_date DESC NULLS LAST, p.slug ASC`;
-  if (sort === "latest" || sort === "recent") {
-    orderSql = `ORDER BY p.publication_date DESC NULLS LAST, p.github_stars DESC NULLS LAST, p.slug ASC`;
+  let orderSql = `ORDER BY p.publication_date DESC NULLS LAST, p.github_stars DESC NULLS LAST, p.slug ASC`;
+  if (sort === "trending" || sort === "popular" || sort === "stars") {
+    orderSql = `ORDER BY p.github_stars DESC NULLS LAST, p.citation_count DESC NULLS LAST, p.publication_date DESC NULLS LAST, p.slug ASC`;
   } else if (sort === "citations") {
     orderSql = `ORDER BY p.citation_count DESC NULLS LAST, p.github_stars DESC NULLS LAST, p.publication_date DESC NULLS LAST, p.slug ASC`;
   } else if (sort === "alphabetical") {
@@ -667,16 +665,19 @@ export const getPapers = async (
       return prisma.$queryRawUnsafe<any[]>(buildUnifiedSql(whereClause), ...sqlParams);
     });
 
-    if ((!papers || papers.length === 0) && skip === 0 && period !== "all" && periodCutoff) {
+    if ((!papers || papers.length < 15) && skip === 0 && period !== "all" && periodCutoff) {
       const fallbackCutoff = new Date(baseDate);
-      const lookbackDays = period === "today" ? 7 : period === "week" ? 30 : 90;
+      const lookbackDays = period === "today" ? 14 : period === "week" ? 30 : 90;
       fallbackCutoff.setDate(fallbackCutoff.getDate() - lookbackDays);
       const fallbackParams = [...sqlParams];
       fallbackParams[fallbackParams.length - 1] = fallbackCutoff;
-      usedParams = fallbackParams;
-      papers = await queryRouter.routeQuery<any[]>(async (prisma: PrismaClient) => {
+      const widerPapers = await queryRouter.routeQuery<any[]>(async (prisma: PrismaClient) => {
         return prisma.$queryRawUnsafe<any[]>(buildUnifiedSql(whereClause), ...fallbackParams);
       });
+      if (widerPapers && widerPapers.length > papers.length) {
+        papers = widerPapers;
+        usedParams = fallbackParams;
+      }
     }
   } catch (rawErr) {
     console.warn("Unified SQL query error, falling back to Prisma findMany:", rawErr);

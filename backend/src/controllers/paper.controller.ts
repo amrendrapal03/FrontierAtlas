@@ -18,7 +18,7 @@ const getPapersVersion = async (): Promise<string> => {
   try {
     const redis = redisManager.getClient();
     const v = await redis.get("papers:version");
-    cachedPapersVersion = v ? `6_${String(v)}` : "6_0"; // 6_: drop lists cached with wrong period cutoffs
+    cachedPapersVersion = v ? `8_${String(v)}` : "8_0"; // 8_: drop lists cached with older restrictive cutoff/feed rules
     cachedVersionExpiresAt = Date.now() + 60_000; // cache version locally for 60s
     return cachedPapersVersion;
   } catch {
@@ -72,7 +72,7 @@ export const makePapersCacheKey = (
     cursor?: string;
   }
 ): string => {
-  return `papers:v${version}:${params.sort || "trending"}:${params.period || "all"}:${params.page || 1}:${params.limit || 20}:${params.task || ""}:${params.method || ""}:${params.model || ""}:${params.organization || ""}:${params.cursor || ""}`;
+  return `papers:v${version}:${params.sort || "latest"}:${params.period || "all"}:${params.page || 1}:${params.limit || 20}:${params.task || ""}:${params.method || ""}:${params.model || ""}:${params.organization || ""}:${params.cursor || ""}`;
 };
 
 // ---------------------------------------------------------------------------
@@ -113,7 +113,7 @@ export const ingestPaper = async (c: Context) => {
 
 export const getPapers = async (c: Context) => {
   const queryRouter = c.var.queryRouter as QueryRouter;
-  const sort = c.req.query("sort") || "trending";
+  const sort = c.req.query("sort") || "latest";
   const task = c.req.query("task");
   const method = c.req.query("method");
   const model = c.req.query("model");

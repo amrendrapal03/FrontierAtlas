@@ -181,7 +181,7 @@ export default function ModelDetailPage({
 
   const [initialPapers, setInitialPapers] = useState<GetPapersResult | null>(null);
   const [loading, setLoading] = useState<boolean>(() => !model && !enrichedStatic);
-  const [paperSort, setPaperSort] = useState<"popular" | "latest" | "citations">("popular");
+  const [paperSort, setPaperSort] = useState<"popular" | "latest" | "citations">("latest");
   const [period, setPeriod] = useState<string>("All time");
   const [activeMainTab, setActiveMainTab] = useState<"papers" | "providers" | "benchmarks">("papers");
   const [codeTab, setCodeTab] = useState<"openai" | "litellm" | "curl">("openai");
@@ -205,7 +205,7 @@ export default function ModelDetailPage({
       getPapers({
         page: 1,
         model: rawSlug,
-        sort: "popular",
+        sort: "latest",
         period: "all",
       }),
     ]).then(([modelResult, papersResult]) => {

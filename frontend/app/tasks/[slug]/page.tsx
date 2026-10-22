@@ -371,7 +371,7 @@ export default async function TaskPage({ params }: TaskPageProps) {
     initialPapers = await getPapers({
       page: 1,
       task: slug,
-      sort: "popular",
+      sort: "latest",
       period: "all",
       limit: 25,
     });

@@ -117,7 +117,7 @@ function formatPublicationDate(dateStr?: string): string {
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function MethodFilteredPapers({ papers = [], methodName }: Props) {
   const [activeFilter, setActiveFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<SortKey>("popular");
+  const [sortBy, setSortBy] = useState<SortKey>("recent");
 
   const safePapers = Array.isArray(papers) ? papers : [];
 

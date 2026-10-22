@@ -6,8 +6,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function PapersPage() {
   try {
-    const initialPapers = await getPapers({ page: 1, sort: "trending", period: "today" });
-    return <HomeContent initialPapers={initialPapers} initialPeriod="Today" />;
+    const initialPapers = await getPapers({ page: 1, sort: "latest", period: "today" });
+    return <HomeContent initialPapers={initialPapers} initialPeriod="Latest" />;
   } catch (error) {
     console.error("Failed to load initial papers:", error);
     return (
