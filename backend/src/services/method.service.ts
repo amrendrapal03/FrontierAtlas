@@ -179,7 +179,7 @@ export const getMethodBySlug = async (queryRouter: QueryRouter, slug: string) =>
           select: { papers: true },
         },
         papers: {
-          take: 100,
+          take: 25,
           include: {
             paper: {
               select: {
@@ -192,18 +192,10 @@ export const getMethodBySlug = async (queryRouter: QueryRouter, slug: string) =>
                 githubStars: true,
                 thumbnailUrl: true,
                 arxivId: true,
-                isOfficialCode: true,
                 pdfUrl: true,
                 paperUrl: true,
                 githubUrl: true,
                 authors: true,
-                tasks: { select: { task: { select: { name: true, slug: true } } } },
-                methods: { select: { method: { select: { name: true, slug: true } } } },
-                sotaClaims: {
-                  select: {
-                    benchmark: { select: { name: true, slug: true } }
-                  }
-                }
               },
             },
           },
