@@ -8,7 +8,7 @@ import { QueryRouter } from "../routing/index.js";
 // Maintains a lightweight integer version in Redis for list cache invalidation.
 // ---------------------------------------------------------------------------
 
-let cachedPapersVersion = "5_0";
+let cachedPapersVersion = "6_0";
 let cachedVersionExpiresAt = 0;
 
 const getPapersVersion = async (): Promise<string> => {
@@ -18,7 +18,7 @@ const getPapersVersion = async (): Promise<string> => {
   try {
     const redis = redisManager.getClient();
     const v = await redis.get("papers:version");
-    cachedPapersVersion = v ? `5_${String(v)}` : "5_0";
+    cachedPapersVersion = v ? `6_${String(v)}` : "6_0"; // 6_: drop lists cached with wrong period cutoffs
     cachedVersionExpiresAt = Date.now() + 60_000; // cache version locally for 60s
     return cachedPapersVersion;
   } catch {

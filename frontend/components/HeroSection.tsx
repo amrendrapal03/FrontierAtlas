@@ -267,7 +267,6 @@ export default function HeroSection({
                   setSelectedTag(
                     selectedTag === tag.slug ? undefined : tag.slug
                   );
-                  onPeriodSelect?.("All time");
                 }}
                 className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 min-h-[24px] transition-all duration-200 ease-out cursor-pointer select-none
                   ${

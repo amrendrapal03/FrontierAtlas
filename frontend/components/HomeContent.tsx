@@ -130,12 +130,14 @@ export default function HomeContent({
   // Convert UI sort to API sort
   // ---------------------------------------------------------------------------
 
+  // Default is "trending" to match the server-rendered first page (app/page.tsx);
+  // defaulting to "latest" made "All time" show differently sorted data than the other tabs.
   const apiSort =
-    activeSort === "Trending Papers"
-      ? "trending"
+    activeSort === "Latest Papers"
+      ? "latest"
       : activeSort === "Most GitHub Stars"
         ? "stars"
-        : "latest";
+        : "trending";
 
   // ---------------------------------------------------------------------------
   // Detect MCP method filter

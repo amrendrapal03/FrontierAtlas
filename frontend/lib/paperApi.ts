@@ -741,7 +741,7 @@ export async function getPreferredModelPlatform(paper: Paper | any): Promise<Mod
 const CACHE_TTL = 15 * 60 * 1000; // 15 minutes
 
 function getCacheKey(params: GetPapersParams): string {
-  return `papers:v8:${params.page ?? 1}:${params.limit ?? 25}:${params.sort ?? "trending"}:${params.period ?? "all"}:${params.task ?? "none"}:${params.method ?? "none"}:${params.model ?? "none"}:${params.organization ?? "none"}`;
+  return `papers:v9:${params.page ?? 1}:${params.limit ?? 25}:${params.sort ?? "trending"}:${params.period ?? "all"}:${params.task ?? "none"}:${params.method ?? "none"}:${params.model ?? "none"}:${params.organization ?? "none"}`;
 }
 
 // In-memory cache — fastest possible, zero deserialization cost
@@ -922,8 +922,10 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
       if (process.env.NODE_ENV === "development") console.log(`[paperApi] getPapers called with params:`, params);
 
       const page = Math.max(Number(params.page) || 1, 1);
-      const requestedLimit = Math.min(Math.max(Number(params.limit) || 20, 1), 30);
-      const fetchLimit = Math.min(requestedLimit, 25);
+      // Default must match getCacheKey (limit ?? 25); fetching 20 under a 25 key skipped papers 21-25.
+      // Up to 100 (backend max) so the "50 / page" and "100 / page" options return full pages.
+      const requestedLimit = Math.min(Math.max(Number(params.limit) || 25, 1), 100);
+      const fetchLimit = requestedLimit;
 
       const rawSort = (params.sort || "trending").toLowerCase();
       const rawPeriod = (params.period || "all").toLowerCase();
