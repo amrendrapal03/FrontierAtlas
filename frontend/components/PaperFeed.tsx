@@ -1079,19 +1079,26 @@ export default function PaperList({
     [normalizedSearchQuery],
   );
 
+  const isMcpTag = Boolean(
+    selectedTag && (
+      selectedTag.toLowerCase() === "mcp" ||
+      selectedTag.toLowerCase() === "model-context-protocol-mcp"
+    )
+  );
+
   const method = useMemo(() => {
     if (filterParams?.method) return filterParams.method;
-    if (selectedTag === "MCP") return "mcp";
+    if (isMcpTag) return "model-context-protocol-mcp";
     return undefined;
-  }, [filterParams?.method, selectedTag]);
+  }, [filterParams?.method, isMcpTag]);
 
   const task = useMemo(() => {
     if (filterParams?.task) return filterParams.task;
-    if (selectedTag === "MCP") return undefined;
+    if (isMcpTag) return undefined;
     return selectedTag && selectedTag !== "All Topics"
       ? selectedTag.toLowerCase().replace(/\s+/g, "-")
       : undefined;
-  }, [filterParams?.task, selectedTag]);
+  }, [filterParams?.task, isMcpTag, selectedTag]);
 
   const getCacheKey = useCallback(
     (pageNumber: number, limit: number) => {
@@ -1134,7 +1141,7 @@ export default function PaperList({
       return request;
     },
     [
-      filterParams?.method,
+      method,
       filterParams?.model,
       filterParams?.sort,
       getCacheKey,

@@ -18,7 +18,7 @@ const getPapersVersion = async (): Promise<string> => {
   try {
     const redis = redisManager.getClient();
     const v = await redis.get("papers:version");
-    cachedPapersVersion = v ? `8_${String(v)}` : "8_0"; // 8_: drop lists cached with older restrictive cutoff/feed rules
+    cachedPapersVersion = v ? `9_${String(v)}` : "9_0"; // 9_: invalidate lists cached without mcp / all-time fallbacks
     cachedVersionExpiresAt = Date.now() + 60_000; // cache version locally for 60s
     return cachedPapersVersion;
   } catch {

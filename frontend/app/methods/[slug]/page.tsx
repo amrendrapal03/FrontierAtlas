@@ -1,6 +1,6 @@
 export const runtime = "edge";
 
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import MethodDetailClient from "@/components/domain/methods/MethodDetailClient";
 
 type Props = {
@@ -11,7 +11,7 @@ export default async function MethodDetailPage({ params }: Props) {
   const { slug } = await params;
 
   if (slug === "mcp") {
-    notFound();
+    redirect("/methods/model-context-protocol-mcp");
   }
 
   return <MethodDetailClient slug={slug} />;

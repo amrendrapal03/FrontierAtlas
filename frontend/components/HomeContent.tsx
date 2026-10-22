@@ -143,7 +143,8 @@ export default function HomeContent({
   // ---------------------------------------------------------------------------
 
   const isMethod =
-    selectedTag?.toLowerCase() === "model-context-protocol-mcp";
+    selectedTag?.toLowerCase() === "model-context-protocol-mcp" ||
+    selectedTag?.toLowerCase() === "mcp";
 
   // ---------------------------------------------------------------------------
   // Build dynamic API filters
@@ -155,7 +156,7 @@ export default function HomeContent({
 
   if (selectedTag) {
     if (isMethod) {
-      dynamicFilterParams.method = selectedTag.toLowerCase();
+      dynamicFilterParams.method = "model-context-protocol-mcp";
     } else {
       dynamicFilterParams.task = selectedTag.toLowerCase();
     }
@@ -211,7 +212,7 @@ export default function HomeContent({
             />
 
             <PaperList
-              selectedTag={isMethod ? undefined : selectedTag}
+              selectedTag={selectedTag}
               period={apiPeriod}
               filterParams={dynamicFilterParams}
               initialPapers={initialPapers}
