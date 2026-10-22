@@ -201,7 +201,7 @@ export const getMethodBySlug = async (queryRouter: QueryRouter, slug: string) =>
               },
             },
           },
-          orderBy: { paper: { githubStars: 'desc' } }
+          orderBy: { paper: { publicationDate: 'desc' } }
         },
       },
     });
@@ -254,17 +254,22 @@ export const getMethodBySlug = async (queryRouter: QueryRouter, slug: string) =>
   const seenPaperIds = new Set<string>();
   const dedupPapers: Array<{ paper: Record<string, unknown> }> = [];
   for (const p of allPapers) {
-    const paperObj = p.paper as { id?: string; githubStars?: number };
+    const paperObj = p.paper as { id?: string; publicationDate?: string | Date; githubStars?: number };
     if (paperObj && paperObj.id && !seenPaperIds.has(paperObj.id)) {
       seenPaperIds.add(paperObj.id);
       dedupPapers.push(p);
     }
   }
 
-  // Sort by githubStars and take 100
+  // Sort by publicationDate descending (latest to oldest), fallback to githubStars
   dedupPapers.sort((a, b) => {
-    const starsA = Number((a.paper as { githubStars?: number }).githubStars) || 0;
-    const starsB = Number((b.paper as { githubStars?: number }).githubStars) || 0;
+    const pA = a.paper as { publicationDate?: string | Date; githubStars?: number };
+    const pB = b.paper as { publicationDate?: string | Date; githubStars?: number };
+    const dateA = pA.publicationDate ? new Date(pA.publicationDate).getTime() : 0;
+    const dateB = pB.publicationDate ? new Date(pB.publicationDate).getTime() : 0;
+    if (dateB !== dateA) return dateB - dateA;
+    const starsA = Number(pA.githubStars) || 0;
+    const starsB = Number(pB.githubStars) || 0;
     return starsB - starsA;
   });
   const topPapers = dedupPapers.slice(0, 100);

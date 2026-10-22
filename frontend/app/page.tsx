@@ -10,7 +10,7 @@ export default async function Home() {
   try {
     const initialPapers = await getPapers({
       page: 1,
-      sort: "trending",
+      sort: "latest",
       period: "all",
     });
 

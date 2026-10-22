@@ -936,6 +936,8 @@ export default function PaperList({
     filterParams?.task ||
     filterParams?.method ||
     filterParams?.organization ||
+    filterParams?.sort === "latest" ||
+    period === "today" ||
     selectedTag
   );
 

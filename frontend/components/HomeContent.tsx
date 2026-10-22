@@ -24,7 +24,7 @@ export default function HomeContent({
   );
 
   const [activeSort, setActiveSort] =
-    useState<string>("");
+    useState<string>("Latest Papers");
 
   const [selectedPeriod, setSelectedPeriod] =
     useState<string>(initialPeriod);
@@ -130,14 +130,13 @@ export default function HomeContent({
   // Convert UI sort to API sort
   // ---------------------------------------------------------------------------
 
-  // Default is "trending" to match the server-rendered first page (app/page.tsx);
-  // defaulting to "latest" made "All time" show differently sorted data than the other tabs.
+  // Default is "latest" to show papers in latest-to-oldest order
   const apiSort =
-    activeSort === "Latest Papers"
-      ? "latest"
+    activeSort === "Trending Papers"
+      ? "trending"
       : activeSort === "Most GitHub Stars"
         ? "stars"
-        : "trending";
+        : "latest";
 
   // ---------------------------------------------------------------------------
   // Detect MCP method filter

@@ -927,7 +927,7 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
       const requestedLimit = Math.min(Math.max(Number(params.limit) || 25, 1), 100);
       const fetchLimit = requestedLimit;
 
-      const rawSort = (params.sort || "trending").toLowerCase();
+      const rawSort = (params.sort || "latest").toLowerCase();
       const rawPeriod = (params.period || "all").toLowerCase();
 
       const period =
@@ -936,11 +936,10 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
         rawPeriod === "month" || rawPeriod === "this month" ? "month" : "all";
 
       const sort =
-        rawSort === "latest" || rawSort === "latest papers" || rawSort === "recent" ? "latest" :
         rawSort === "stars" || rawSort === "most github stars" || rawSort === "github-stars" || rawSort === "most-stars" ? "stars" :
         rawSort === "hourly" || rawSort === "github hourly" || rawSort === "velocity" ? "hourly" :
         rawSort === "citations" || rawSort === "citation" ? "citations" :
-        rawSort === "popular" ? "popular" : "trending";
+        rawSort === "popular" || rawSort === "trending" ? "trending" : "latest";
 
       const isTopicFilter = Boolean(params.task || params.method || params.model || params.organization);
 
@@ -1195,7 +1194,10 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
           `/api/v1/research-papers?${query.toString()}`
         );
         const mappedPapers = response.data.papers.map(mapBackendPaper);
-        let validPapers = mappedPapers.filter(p => Boolean(p.title && p.slug) && (isTopicFilter ? true : paperHasTags(p)));
+        let validPapers = mappedPapers.filter(p => Boolean(p.title && p.slug) && (isTopicFilter || sort === "latest" || period === "today" ? true : paperHasTags(p)));
+        if (sort === "latest") {
+          validPapers.sort((a, b) => (b.rawDate || 0) - (a.rawDate || 0));
+        }
         let finalTotal = response.data?.total || validPapers.length;
 
         // If filtering by model and the backend model foreign key join returned 0 papers,
