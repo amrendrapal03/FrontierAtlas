@@ -948,7 +948,7 @@ export async function getPapers(params: GetPapersParams = {}): Promise<GetPapers
       if (params.model) query.append("model", params.model);
       if (params.organization) query.append("organization", params.organization);
 
-      if (!isTopicFilter) {
+      if (false) {
         // --- 1. THIS WEEK COHORT ---
         if (period === "week") {
           if (sort === "latest") {
