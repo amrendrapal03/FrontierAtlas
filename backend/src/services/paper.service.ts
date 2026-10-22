@@ -52,7 +52,14 @@ async function getMatchingTaskIds(queryRouter: QueryRouter, taskSlugOrName: stri
   try {
     const rows = await queryRouter.routeQuery<any[]>(async (prisma: PrismaClient) => {
       return prisma.$queryRawUnsafe<any[]>(
-        `SELECT id FROM tasks WHERE slug = $1 OR slug = $1 || '-models' OR slug = $1 || '-agents' OR name ILIKE $1 OR name ILIKE '%' || $1 || '%'`,
+        // Exact slug wins; fuzzy name matching is only a fallback. Otherwise "agents"
+        // also matched "Coding Agents" via name ILIKE '%agents%'.
+        `WITH exact AS (SELECT id FROM tasks WHERE slug = $1)
+         SELECT id FROM exact
+         UNION ALL
+         SELECT id FROM tasks
+         WHERE NOT EXISTS (SELECT 1 FROM exact)
+           AND (slug = $1 || '-models' OR slug = $1 || '-agents' OR name ILIKE $1 OR name ILIKE '%' || $1 || '%')`,
         taskSlugOrName
       );
     });
@@ -272,7 +279,9 @@ export const ingestPaper = async (queryRouter: QueryRouter, data: Record<string,
 };
 
 const countCache = new Map<string, { count: number; expiresAt: number }>();
-let cachedLatestPaperDate: { date: Date; timestamp: number } | null = { date: new Date(), timestamp: Date.now() };
+// Start empty so the first period request looks up the newest paper; seeding with `new Date()`
+// made every isolate measure Latest/Week/Month from "now" for its first hour.
+let cachedLatestPaperDate: { date: Date; timestamp: number } | null = null;
 
 export const getPapers = async (
   queryRouter: QueryRouter,
@@ -439,7 +448,14 @@ export const getPapers = async (
         WHERE pm.paper_id = p.id AND (m.slug IN ('model-context-protocol-mcp', 'mcp') OR m.name ILIKE '%MCP%' OR m.name ILIKE '%Model Context Protocol%')
       )`);
     } else {
-      const taskIds = await getMatchingTaskIds(queryRouter, query.task);
+      // Same short aliases as the Prisma `where` above (exact-slug matching would otherwise
+      // send "coding" to the separate "coding" task instead of "coding-agents").
+      const taskAliases: Record<string, string> = {
+        reasoning: "reasoning-models",
+        vision: "vision-language-models",
+        coding: "coding-agents",
+      };
+      const taskIds = await getMatchingTaskIds(queryRouter, taskAliases[tSlug] ?? query.task);
       if (taskIds.length > 0) {
         conditions.push(`EXISTS (
           SELECT 1 FROM paper_tasks pt 
@@ -644,6 +660,8 @@ export const getPapers = async (
   `;
 
   let papers: any[] = [];
+  // Params that produced `papers` (the period fallback below widens the cutoff), reused for the count.
+  let usedParams: any[] = sqlParams;
   try {
     papers = await queryRouter.routeQuery<any[]>(async (prisma: PrismaClient) => {
       return prisma.$queryRawUnsafe<any[]>(buildUnifiedSql(whereClause), ...sqlParams);
@@ -655,6 +673,7 @@ export const getPapers = async (
       fallbackCutoff.setDate(fallbackCutoff.getDate() - lookbackDays);
       const fallbackParams = [...sqlParams];
       fallbackParams[fallbackParams.length - 1] = fallbackCutoff;
+      usedParams = fallbackParams;
       papers = await queryRouter.routeQuery<any[]>(async (prisma: PrismaClient) => {
         return prisma.$queryRawUnsafe<any[]>(buildUnifiedSql(whereClause), ...fallbackParams);
       });
@@ -679,29 +698,27 @@ export const getPapers = async (
   // Ultra-fast count optimization:
   // 1. If page 1 and results are within limit, count is exact without querying the DB.
   // 2. If cached, use cached count immediately.
-  // 3. Otherwise, return estimate immediately (0ms) and asynchronously warm exact count in background.
+  // 3. Otherwise run an exact COUNT. The response itself is cached (Redis + edge), so this runs
+  //    once per cache miss; a fake estimate made the UI show counts for papers that don't exist.
   let totalCount: number;
   if (page === 1 && !hasMore) {
     totalCount = safePapers.length;
   } else {
-    const countCacheKey = JSON.stringify({ where, task: query.task, method: query.method, period });
+    const countCacheKey = JSON.stringify({ whereClause, usedParams });
     const cachedCount = countCache.get(countCacheKey);
     if (cachedCount && Date.now() < cachedCount.expiresAt) {
       totalCount = cachedCount.count;
     } else {
-      totalCount = hasMore ? skip + limit + 50 : skip + pagePapers.length;
-
-      // Populate exact count in background using fast SQL count without blocking HTTP response
       const countSql = `SELECT count(*) as count FROM papers p ${whereClause}`;
-      queryRouter
-        .routeQuery<any[]>(async (prisma: PrismaClient) => prisma.$queryRawUnsafe(countSql, ...sqlParams))
-        .then((res) => {
-          const cnt = Number(res?.[0]?.count ?? 0);
-          if (cnt > 0) {
-            countCache.set(countCacheKey, { count: cnt, expiresAt: Date.now() + 1_800_000 });
-          }
-        })
-        .catch(() => {});
+      try {
+        const res = await queryRouter.routeQuery<any[]>(async (prisma: PrismaClient) =>
+          prisma.$queryRawUnsafe(countSql, ...usedParams),
+        );
+        totalCount = Number(res?.[0]?.count ?? 0);
+        countCache.set(countCacheKey, { count: totalCount, expiresAt: Date.now() + 1_800_000 });
+      } catch {
+        totalCount = skip + pagePapers.length + (hasMore ? 1 : 0);
+      }
     }
   }
 

@@ -1379,7 +1379,8 @@ export default function PaperList({
           ))
         )}
 
-        {(totalPapers > 0 || papers.length > 0) && (
+        {/* Only show the count/pagination when cards are actually rendered */}
+        {!loading && !isTransitioning && !isFilterChanging && filteredPapers.length > 0 && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 w-full col-span-full mt-10 mb-6 pt-5 border-t border-[#E5E5E0]">
             <div className="text-[13px] text-[#666] font-mono">
               {totalPapers > 0 ? (
