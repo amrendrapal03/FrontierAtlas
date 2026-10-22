@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import { RelatedPaperCard } from "@/components/PaperDetail";
 import { Bookmark, Sparkles, ArrowRight } from "lucide-react";
 
@@ -94,8 +93,6 @@ export default function SavedPapersPage() {
           </div>
         )}
       </main>
-
-      <Footer />
     </div>
   );
 }

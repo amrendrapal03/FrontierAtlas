@@ -910,7 +910,7 @@ function getPaginationRange(
 /* ─── List ───────────────────────────────────────────────────────────────── */
 interface PaperListProps {
   selectedTag?: string;
-  filterParams?: Pick<GetPapersParams, "sort" | "task" | "method" | "model">;
+  filterParams?: Pick<GetPapersParams, "sort" | "task" | "method" | "model" | "organization">;
   period?: GetPapersParams["period"];
   searchQuery?: string;
   initialPapers?: GetPapersResult | null;
@@ -931,9 +931,19 @@ export default function PaperList({
   isFilterChanging,
   onFilterDone,
 }: PaperListProps) {
+  const isScoped = Boolean(
+    filterParams?.model ||
+    filterParams?.task ||
+    filterParams?.method ||
+    filterParams?.organization ||
+    selectedTag
+  );
+
   const [papers, setPapers] = useState<Paper[]>(() => {
     if (initialPapers?.papers) {
-      return initialPapers.papers.filter(paperHasTags);
+      return initialPapers.papers.filter((p) =>
+        isScoped ? Boolean(p.title && p.slug) : paperHasTags(p)
+      );
     }
     return [];
   });
@@ -1156,7 +1166,7 @@ export default function PaperList({
         const visibleCached = (normalizedSearchQuery
           ? cached.papers.filter(matchesSearch)
           : cached.papers).filter((p) =>
-          filterParams?.model ? Boolean(p.title && p.slug) : paperHasTags(p)
+          isScoped ? Boolean(p.title && p.slug) : paperHasTags(p)
         );
         setPapers(visibleCached);
         setLoading(false);
@@ -1181,7 +1191,7 @@ export default function PaperList({
 
         const visiblePapers = (normalizedSearchQuery
           ? result.papers.filter(matchesSearch)
-          : result.papers).filter(p => filterParams?.model ? Boolean(p.title && p.slug) : paperHasTags(p));
+          : result.papers).filter(p => isScoped ? Boolean(p.title && p.slug) : paperHasTags(p));
 
         setPage(pageNumber);
         setTotalPapers(result.total);
@@ -1210,6 +1220,7 @@ export default function PaperList({
     [
       fetchPage,
       getCacheKey,
+      isScoped,
       matchesSearch,
       normalizedSearchQuery,
       prefetchPage,
@@ -1222,7 +1233,7 @@ export default function PaperList({
   useEffect(() => {
     if (initialPapers && initialPapers.papers && initialPapers.papers.length > 0) {
       const visible = initialPapers.papers.filter((p) =>
-        filterParams?.model ? Boolean(p.title && p.slug) : paperHasTags(p)
+        isScoped ? Boolean(p.title && p.slug) : paperHasTags(p)
       );
       setPapers(visible);
       setTotalPapers(initialPapers.total);
@@ -1230,7 +1241,7 @@ export default function PaperList({
       setHasLoadedOnce(true);
       setLoading(false);
     }
-  }, [initialPapers, filterParams?.model]);
+  }, [initialPapers, isScoped]);
 
   useEffect(() => {
     const currentParamsStr = `${task ?? "all"}:${method ?? "none"}:${filterParams?.model ?? "none"}:${filterParams?.sort ?? "none"}:${period ?? "all"}:${normalizedSearchQuery}:${itemsPerPage}`;
@@ -1247,7 +1258,7 @@ export default function PaperList({
         !normalizedSearchQuery
       ) {
         const visible = initialPapers.papers.filter((p) =>
-          filterParams?.model ? Boolean(p.title && p.slug) : paperHasTags(p)
+          isScoped ? Boolean(p.title && p.slug) : paperHasTags(p)
         );
         cacheRef.current.set(
           getCacheKey(initialPapers.page, itemsPerPage),

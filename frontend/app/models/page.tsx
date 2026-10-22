@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import ModelsFilterHeader, { type SimpleFilterState } from "@/components/models/ModelsFilterHeader";
 import ModelsTable from "@/components/models/ModelsTable";
 import ModelsCardGrid from "@/components/models/ModelsCardGrid";
@@ -372,8 +371,6 @@ export default function ModelsPage() {
         isOpen={Boolean(selectedModelForCode)}
         onClose={() => setSelectedModelForCode(null)}
       />
-
-      <Footer />
     </div>
   );
 }
