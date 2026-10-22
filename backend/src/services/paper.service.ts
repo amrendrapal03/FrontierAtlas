@@ -322,8 +322,19 @@ export const getPapers = async (
   }
   if (query.method) {
     const mSlug = query.method.toLowerCase().trim();
-    if (mSlug === "mcp") {
-      where.methods = { some: { method: { slug: "model-context-protocol-mcp" } } };
+    if (mSlug === "mcp" || mSlug === "model-context-protocol-mcp") {
+      where.methods = {
+        some: {
+          method: {
+            OR: [
+              { slug: "model-context-protocol-mcp" },
+              { slug: "mcp" },
+              { name: { contains: "Model Context Protocol", mode: "insensitive" } },
+              { name: { contains: "MCP", mode: "insensitive" } },
+            ],
+          },
+        },
+      };
     } else {
       where.methods = { some: { method: { slug: query.method } } };
     }
@@ -660,6 +671,7 @@ export const getPapers = async (
   let papers: any[] = [];
   // Params that produced `papers` (the period fallback below widens the cutoff), reused for the count.
   let usedParams: any[] = sqlParams;
+  let usedWhereClause: string = whereClause;
   try {
     papers = await queryRouter.routeQuery<any[]>(async (prisma: PrismaClient) => {
       return prisma.$queryRawUnsafe<any[]>(buildUnifiedSql(whereClause), ...sqlParams);
@@ -677,6 +689,22 @@ export const getPapers = async (
       if (widerPapers && widerPapers.length > papers.length) {
         papers = widerPapers;
         usedParams = fallbackParams;
+      }
+    }
+
+    // If still 0 papers and a specific method, task, model, or org was requested,
+    // widen to all-time so the user always sees the papers for that topic!
+    if ((!papers || papers.length === 0) && skip === 0 && period !== "all" && (query.method || query.task || query.model || query.organization)) {
+      const allTimeConditions = conditions.filter((c) => !c.includes("p.publication_date >="));
+      const allTimeWhere = allTimeConditions.length > 0 ? `WHERE ${allTimeConditions.join(" AND ")}` : "";
+      const allTimeParams = sqlParams.filter((p) => p !== periodCutoff);
+      const allTimePapers = await queryRouter.routeQuery<any[]>(async (prisma: PrismaClient) => {
+        return prisma.$queryRawUnsafe<any[]>(buildUnifiedSql(allTimeWhere), ...allTimeParams);
+      });
+      if (allTimePapers && allTimePapers.length > 0) {
+        papers = allTimePapers;
+        usedParams = allTimeParams;
+        usedWhereClause = allTimeWhere;
       }
     }
   } catch (rawErr) {
@@ -705,12 +733,12 @@ export const getPapers = async (
   if (page === 1 && !hasMore) {
     totalCount = safePapers.length;
   } else {
-    const countCacheKey = JSON.stringify({ whereClause, usedParams });
+    const countCacheKey = JSON.stringify({ usedWhereClause, usedParams });
     const cachedCount = countCache.get(countCacheKey);
     if (cachedCount && Date.now() < cachedCount.expiresAt) {
       totalCount = cachedCount.count;
     } else {
-      const countSql = `SELECT count(*) as count FROM papers p ${whereClause}`;
+      const countSql = `SELECT count(*) as count FROM papers p ${usedWhereClause}`;
       try {
         const res = await queryRouter.routeQuery<any[]>(async (prisma: PrismaClient) =>
           prisma.$queryRawUnsafe(countSql, ...usedParams),
