@@ -1,3 +1,5 @@
+import type { MethodDetail } from "./methods";
+
 export const staticTaxonomy = [
   {
     id: "core-ai",
@@ -369,3 +371,41 @@ export const staticTaxonomy = [
     ]
   }
 ];
+
+export function getMethodFromStaticTaxonomy(slug: string): MethodDetail | null {
+  if (!slug || typeof slug !== "string") return null;
+  const clean = slug.toLowerCase().trim();
+
+  for (const category of staticTaxonomy) {
+    if (!category.methods || !Array.isArray(category.methods)) continue;
+    const found = category.methods.find((m) => {
+      const mSlug = m.slug?.toLowerCase();
+      const mId = m.id?.toLowerCase();
+      if (mSlug === clean || mId === clean) return true;
+      if (
+        (clean === "mcp" || clean === "model-context-protocol-mcp") &&
+        (mSlug === "model-context-protocol-mcp" || mId === "mcp")
+      ) {
+        return true;
+      }
+      return false;
+    });
+
+    if (found) {
+      return {
+        id: found.id,
+        name: found.name,
+        slug: found.slug || found.id,
+        paperCount: found.paperCount || 0,
+        papers: [],
+        category: category.name,
+        categoryName: category.name,
+        description:
+          (found as any).description ||
+          `${found.name} is an advanced artificial intelligence method. By leveraging state-of-the-art computational techniques, this method provides researchers and engineers with powerful tools to solve complex real-world problems.`,
+      };
+    }
+  }
+
+  return null;
+}
