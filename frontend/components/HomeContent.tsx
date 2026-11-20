@@ -1,14 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
 import PaperList from "@/components/PaperFeed";
 import PaperTabs from "@/components/PaperTabs";
 import HeroSection from "@/components/HeroSection";
 import type { GetPapersResult } from "@/lib/paperApi";
-import { getPapers } from "@/lib/paperApi";
-import { prefetchMethods } from "@/lib/methodCache";
 
 export default function HomeContent({
   initialPapers,
@@ -28,53 +26,6 @@ export default function HomeContent({
 
   const [selectedPeriod, setSelectedPeriod] =
     useState<string>(initialPeriod);
-
-  // ---------------------------------------------------------------------------
-  // Prefetch commonly used paper views
-  // ---------------------------------------------------------------------------
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      getPapers({
-        page: 1,
-        sort: "trending",
-        period: "week",
-      }).catch(() => {});
-
-      getPapers({
-        page: 1,
-        sort: "trending",
-        period: "all",
-      }).catch(() => {});
-
-      prefetchMethods();
-
-      const commonTasks = [
-        "large-language-models",
-        "agents",
-        "reasoning-models",
-        "vision-language-models",
-        "multimodal-models",
-        "world-models",
-        "image-generation",
-        "automatic-speech-recognition",
-        "robotics",
-      ];
-      commonTasks.forEach((taskSlug, idx) => {
-        setTimeout(() => {
-          getPapers({
-            page: 1,
-            task: taskSlug,
-            sort: "popular",
-            period: "all",
-            limit: 25,
-          }).catch(() => {});
-        }, idx * 250);
-      });
-    }, 1500);
-
-    return () => clearTimeout(timer);
-  }, []);
 
   // ---------------------------------------------------------------------------
   // Sidebar filter

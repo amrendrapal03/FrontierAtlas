@@ -11,19 +11,21 @@ export default function NotFound() {
   const [countdown, setCountdown] = useState(2);
 
   useEffect(() => {
-    // Decrease the countdown every second
     const timer = setInterval(() => {
-      setCountdown((prev) => prev - 1);
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          if (typeof window !== "undefined" && window.location.pathname !== "/") {
+            router.push("/");
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
 
-    // Redirect when it hits zero
-    if (countdown <= 0) {
-      router.push("/");
-    }
-
-    // Cleanup timer on unmount
     return () => clearInterval(timer);
-  }, [countdown, router]);
+  }, [router]);
 
   return (
     <div className={`${atlasUiFont.className} min-h-screen bg-[#F8F7F2] flex flex-col text-slate-800`}>

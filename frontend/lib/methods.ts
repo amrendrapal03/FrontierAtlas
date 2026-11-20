@@ -1,4 +1,5 @@
 import { fetchApi } from './api';
+import { getMethodFromStaticTaxonomy } from './staticTaxonomy';
 
 export interface MethodItem {
   id: string;
@@ -112,9 +113,9 @@ export async function getMethodBySlug(slug: string): Promise<MethodDetail | null
 
   try {
     const response = await fetchApi<GetMethodBySlugResponse>(`/api/v1/methods/${encodeURIComponent(slug.trim())}`);
-    return response?.data ?? null;
+    return response?.data ?? getMethodFromStaticTaxonomy(slug);
   } catch (error) {
     console.error(`Error fetching method by slug "${slug}":`, error);
-    return null;
+    return getMethodFromStaticTaxonomy(slug);
   }
 }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import type { MethodDetail } from "@/lib/methods";
+import { getMethodFromStaticTaxonomy } from "@/lib/staticTaxonomy";
 
 interface CacheEntry {
   data: MethodDetail;
@@ -91,15 +92,40 @@ export async function fetchMethodCached(slug: string): Promise<MethodDetail> {
     } catch (err) {
       if (API_BASE.includes("localhost")) {
         url = `https://frontieratlas-backend.morningsignal-india.workers.dev/api/v1/methods/${encodeURIComponent(slug.trim())}`;
-        res = await fetchWithTimeout(url, 5000);
+        try {
+          res = await fetchWithTimeout(url, 5000);
+        } catch (fallbackErr) {
+          const staticFallback = getMethodFromStaticTaxonomy(slug);
+          if (staticFallback) return staticFallback;
+          throw fallbackErr;
+        }
       } else {
+        const staticFallback = getMethodFromStaticTaxonomy(slug);
+        if (staticFallback) return staticFallback;
         throw err;
       }
     }
 
-    if (!res.ok) throw new Error(`API error: ${res.status}`);
-    const json = await res.json();
-    if (!json || !json.data) throw new Error("Invalid API response structure");
+    if (!res.ok) {
+      const staticFallback = getMethodFromStaticTaxonomy(slug);
+      if (staticFallback) return staticFallback;
+      throw new Error(`API error: ${res.status}`);
+    }
+
+    let json: any;
+    try {
+      json = await res.json();
+    } catch (err) {
+      const staticFallback = getMethodFromStaticTaxonomy(slug);
+      if (staticFallback) return staticFallback;
+      throw new Error("Invalid API response structure");
+    }
+
+    if (!json || !json.data) {
+      const staticFallback = getMethodFromStaticTaxonomy(slug);
+      if (staticFallback) return staticFallback;
+      throw new Error("Invalid API response structure");
+    }
 
     const data = json.data as MethodDetail;
     const entry = { data, timestamp: Date.now() };
@@ -196,7 +222,8 @@ export function useMethodDetail(slug: string) {
     } catch {
       // Ignore localStorage read errors
     }
-    return null;
+    // Instant fallback to static taxonomy if offline or not cached
+    return getMethodFromStaticTaxonomy(slug);
   });
 
   const [loading, setLoading] = useState(!data);
@@ -218,17 +245,27 @@ export function useMethodDetail(slug: string) {
       return;
     }
 
-    setLoading(true);
+    if (!data) {
+      setLoading(true);
+    }
+
     fetchMethodCached(slug)
       .then((result) => {
         if (mountedRef.current) {
           setData(result);
+          setError(null);
           setLoading(false);
         }
       })
       .catch((err) => {
         if (mountedRef.current) {
-          setError(err instanceof Error ? err.message : "Failed to load method details");
+          const fallback = getMethodFromStaticTaxonomy(slug);
+          if (fallback) {
+            setData(fallback);
+            setError(null);
+          } else {
+            setError(err instanceof Error ? err.message : "Failed to load method details");
+          }
           setLoading(false);
         }
       });

@@ -15,8 +15,9 @@ const SLUG_MAP: Record<string, string> = {
   "mixture-of-experts": "mixture-of-experts",
   "chain-of-thought (cot)": "chain-of-thought",
   "cot": "chain-of-thought",
-  "model context protocol (mcp)": "mcp",
-  "model context protocol": "mcp",
+  "model context protocol (mcp)": "model-context-protocol-mcp",
+  "model context protocol": "model-context-protocol-mcp",
+  "mcp": "model-context-protocol-mcp",
   "swe-bench": "swe-bench-verified",
   "vqa": "vqa-v2",
 };
@@ -43,7 +44,7 @@ const KNOWN_BENCHMARKS = new Set([
 
 const KNOWN_METHODS = new Set([
   "transformer", "diffusion-models", "mixture-of-experts", "policy-learning",
-  "chain-of-thought", "rag", "mcp", "lora", "rlhf", "dpo", "language",
+  "chain-of-thought", "rag", "mcp", "model-context-protocol-mcp", "lora", "rlhf", "dpo", "language",
   "pre-training", "fine-tuning", "instruction-tuning", "attention", "embeddings",
   "tokenization", "distillation", "mamba", "state-space-models", "autoencoders",
   "gan", "generative-adversarial-networks", "positional-encoding", "feedforward-networks",
