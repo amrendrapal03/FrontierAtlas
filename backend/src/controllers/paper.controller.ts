@@ -8,7 +8,7 @@ import { QueryRouter } from "../routing/index.js";
 // Maintains a lightweight integer version in Redis for list cache invalidation.
 // ---------------------------------------------------------------------------
 
-let cachedPapersVersion = "6_0";
+let cachedPapersVersion = "9_0"; // keep the prefix in sync with getPapersVersion below
 let cachedVersionExpiresAt = 0;
 
 const getPapersVersion = async (): Promise<string> => {
@@ -21,7 +21,14 @@ const getPapersVersion = async (): Promise<string> => {
     cachedPapersVersion = v ? `9_${String(v)}` : "9_0"; // 9_: invalidate lists cached without mcp / all-time fallbacks
     cachedVersionExpiresAt = Date.now() + 60_000; // cache version locally for 60s
     return cachedPapersVersion;
-  } catch {
+  } catch (err) {
+    // Without Redis the version can't advance, so list caches stop invalidating and the feed looks
+    // frozen on old data. Make that visible in the logs, and retry after 10s rather than every request.
+    console.error(
+      `Redis papers:version read failed; serving list caches at stale version ${cachedPapersVersion}. Check Upstash.`,
+      err
+    );
+    cachedVersionExpiresAt = Date.now() + 10_000;
     return cachedPapersVersion;
   }
 };
