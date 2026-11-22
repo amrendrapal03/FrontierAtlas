@@ -22,7 +22,13 @@ async function runDailySync(customStartTime?: Date, customEndTime?: Date) {
     const rawPapers = await fetchPapers(startTime, endTime);
     
     if (rawPapers.length === 0) {
-      throw new Error('0 papers fetched from any source for the given time window.');
+      // Expected on weekends and US holidays: arXiv doesn't announce then, so the window is empty.
+      // Not a failure; exiting non-zero here turned every Saturday/Sunday run red.
+      logger.warn(
+        `0 papers fetched for ${startTime.toISOString()} to ${endTime.toISOString()} ` +
+        `(normal on weekends/holidays). Nothing to sync.`
+      );
+      return;
     }
 
     const mergedPapers = await processPapers(rawPapers);

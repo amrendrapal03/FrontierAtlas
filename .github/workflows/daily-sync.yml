@@ -46,8 +46,19 @@ jobs:
           HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
         run: npm run daily-sync
 
+      # Set the SYNC_ALERT_WEBHOOK_URL repo secret to a Slack (or Discord, with /slack appended)
+      # incoming-webhook URL to get pinged. Without it the failure only shows in the Actions tab.
       - name: Notify on failure
         if: failure()
+        env:
+          WEBHOOK_URL: ${{ secrets.SYNC_ALERT_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           echo "::error::Daily paper sync failed. Check the logs above."
-          # You can add Slack/Discord/email notification here later.
+          if [ -n "$WEBHOOK_URL" ]; then
+            payload=$(jq -n --arg text ":rotating_light: FrontierAtlas daily paper sync failed: $RUN_URL" '{text: $text}')
+            curl -fsS -X POST -H 'Content-Type: application/json' -d "$payload" "$WEBHOOK_URL" \
+              || echo "::warning::Failure notification could not be delivered."
+          else
+            echo "::warning::SYNC_ALERT_WEBHOOK_URL is not set, so nobody was notified."
+          fi

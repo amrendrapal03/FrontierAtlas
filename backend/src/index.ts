@@ -25,6 +25,7 @@ type Env = {
     UPSTASH_REDIS_REST_URL: string;
     UPSTASH_REDIS_REST_TOKEN: string;
     QUERY_TIMEOUT_MS?: string;
+    GITHUB_TOKEN?: string;
   };
   Variables: {
     prisma: PrismaClient;

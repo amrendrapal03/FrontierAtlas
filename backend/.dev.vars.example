@@ -4,42 +4,47 @@
 # Copy this file to .dev.vars for `wrangler dev` local development.
 # For production, set these via `wrangler secret put <KEY>` or the Cloudflare
 # dashboard.
+#
+# NEVER put real values in this file — it is committed to git.
 # =============================================================================
 
 # ---------------------------
 # Database (required)
 # ---------------------------
-# Neon/PostgreSQL connection string. Must be a valid connection URL.
-
-DATABASE_URL="postgresql://neondb_owner:npg_nX6E8qZiDTPB@ep-floral-cherry-aorpwovy-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
-
-SHARD_1_DATABASE_URL="postgresql://neondb_owner:npg_nX6E8qZiDTPB@ep-floral-cherry-aorpwovy-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
-
-SHARD_2_DATABASE_URL="postgresql://neondb_owner:npg_nX6E8qZiDTPB@ep-jolly-dust-ao1w94qg-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
-
-SHARD_3_DATABASE_URL="postgresql://neondb_owner:npg_nX6E8qZiDTPB@ep-damp-bar-aofs3cnt-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
-
-SHARD_4_DATABASE_URL="postgresql://neondb_owner:npg_le9RfJEbAa7I@ep-odd-night-atgpapcg-pooler.c-9.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
-
-SHARD_5_DATABASE_URL="postgresql://neondb_owner:npg_f3iNsgdFSb8V@ep-little-breeze-atfb005n-pooler.c-9.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+# Neon/PostgreSQL connection string (pooled endpoint). Get it from the Neon console.
+DATABASE_URL="postgresql://USER:PASSWORD@HOST-pooler.REGION.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
 
 # ---------------------------
-# Authentication (required if auth endpoints are used)
+# Redis cache (required) — Upstash console → your database → REST API
+# ---------------------------
+UPSTASH_REDIS_REST_URL="https://YOUR-DB.upstash.io"
+UPSTASH_REDIS_REST_TOKEN="your-upstash-rest-token"
+
+# ---------------------------
+# Authentication (required)
 # ---------------------------
 # JWT signing secrets — generate with: openssl rand -base64 32
 JWT_ACCESS_SECRET="your-access-secret-here"
 JWT_REFRESH_SECRET="your-refresh-secret-here"
 
-# ---------------------------
-# Query Router
-# ---------------------------
-# Timeout in milliseconds applied to every database shard query.
-# If not set, defaults to 30000ms in development and 5000ms in production.
-# QUERY_TIMEOUT_MS=30000
+# OAuth apps (only needed to test "Sign in with GitHub / Google" locally)
+# GITHUB_CLIENT_ID=""
+# GITHUB_CLIENT_SECRET=""
+# GOOGLE_CLIENT_ID=""
+# GOOGLE_CLIENT_SECRET=""
 
 # ---------------------------
 # Optional
 # ---------------------------
+# GitHub token for the discussions page. Without it GitHub's search API allows
+# only 10 req/min per IP (shared across Cloudflare egress). A fine-grained
+# token with no scopes (public read-only) is enough.
+# GITHUB_TOKEN=""
+
+# Timeout in milliseconds applied to every database query.
+# Defaults to 30000ms in development and 5000ms in production.
+# QUERY_TIMEOUT_MS=30000
+
 # Number of bcrypt salt rounds. Defaults to 12 if not set.
 # BCRYPT_SALT_ROUNDS=12
 

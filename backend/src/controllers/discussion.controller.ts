@@ -19,7 +19,9 @@ export const getDiscussions = async (c: Context) => {
       return c.json(cached as any, 200);
     }
 
-    const discussions = await discussionService.getDiscussions();
+    const { items: discussions, partial } = await discussionService.getDiscussions({
+      githubToken: c.env?.GITHUB_TOKEN,
+    });
     const response = {
       status: "success",
       count: discussions.length,
@@ -27,7 +29,8 @@ export const getDiscussions = async (c: Context) => {
     };
 
     try {
-      await redis.set(cacheKey, response, { ex: 600 }); // Cache for 10 minutes
+      // 10 minutes normally; only 1 minute when a source failed, so it recovers quickly.
+      await redis.set(cacheKey, response, { ex: partial ? 60 : 600 });
     } catch (err) {
       console.error("Redis SET failed for discussions:", err);
     }
