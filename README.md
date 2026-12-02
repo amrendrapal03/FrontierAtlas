@@ -1,6 +1,6 @@
 # FrontierAtlas
 
-This repository contains the core application components for FrontierAtlas, structured to support multi-contributor workflows.
+Frontier Atlas is a discovery platform for AI and machine learning research. It tracks trending and recent papers along with their code, GitHub stars, and benchmarks. You can browse by task, method, model, benchmark, or organization.
 
 ## Project Structure
 
